@@ -2834,7 +2834,7 @@ async function updateOrderStatus(orderId, newStatus) {
               /^RTK-[0-9]+$/.test(legacyPaymentTestRef || '');
 
 			async function loadAndRender() {
-			  const { data: orders, error } = await window.MasterWokAdminClient.loadOrders(() => {
+			  const { data: loadedOrders, error } = await window.MasterWokAdminClient.loadOrders(() => {
                 const query = sb
 			  .from('orders')
 			  .select(`
@@ -2880,6 +2880,7 @@ async function updateOrderStatus(orderId, newStatus) {
 						email,
 						address
 					  ),
+					  order_contacts (full_name, phone, email, address),
 					  order_items (
 						*
 					  )
@@ -2896,7 +2897,10 @@ async function updateOrderStatus(orderId, newStatus) {
 			console.error('Error loading orders', error);
 			return;
 		  }
-				 if (!orders) return;
+				 if (!loadedOrders) return;
+                 const orders = loadedOrders.map(order => order.order_contacts
+                   ? {...order, customers: order.order_contacts}
+                   : order);
                  if (showLegacyPaymentTest) {
                    render(orders.filter(order => order.is_test === true &&
                      order.order_ref === legacyPaymentTestRef && order.capacity_scheduler === 'LEGACY'));

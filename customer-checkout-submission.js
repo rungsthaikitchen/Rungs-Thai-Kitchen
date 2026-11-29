@@ -150,6 +150,7 @@ if (!selectedTimeIsAllowed) {
   context.checkoutMsg.textContent = 'Placing order…';
 
   try {
+    const checkoutId = window.RTKCheckoutId ||= crypto.randomUUID();
     const name      = document.getElementById('cust-name').value.trim();
     const email     = document.getElementById('cust-email').value.trim();
     const phone     = document.getElementById('cust-phone').value.trim();
@@ -322,12 +323,15 @@ if (!hasFreeDelivery && (!routeMilesNow || routeMilesNow <= 0)) {
     }else{
     // ---------- Get or create customer ----------
     customerId = null;
+    let matchMethod, contactConflict;
+    const onMatch = (method, conflict) => {matchMethod = method; contactConflict = conflict;};
     try {
       const row = await (0, context.getOrCreateCustomer)({
         name,
         email: email?.trim().toLowerCase() || null,
         phone: phone?.trim() || null,
-        address
+        address,
+        onMatch
       });
       customerId = row?.id;
     } catch (err) {
@@ -338,7 +342,8 @@ if (!hasFreeDelivery && (!routeMilesNow || routeMilesNow <= 0)) {
         name,
         email: email?.trim().toLowerCase() || null,
         phone: phone?.trim() || null,
-        address
+        address,
+        onMatch
       });
       customerId = row?.id;
     }
@@ -571,18 +576,16 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
 }
 }
 
-console.log('BASE ORDER PAYLOAD:', baseOrderPayload);
 
 
-		const { data: orderRow, error: orderUpsertErr } = await context.sb
-		  .from('orders')
-		  .upsert(baseOrderPayload, { onConflict: 'idempotency_key' })
-		  .select('id')
-		  .single();
-
-		if (orderUpsertErr) return fail('Create order', orderUpsertErr);
-
-		orderId = orderRow.id;
+		const { data: savedOrderId, error: orderUpsertErr } = await context.sb.rpc(
+          'submit_legacy_order_with_contact', {
+            order_data: baseOrderPayload,
+            contact_data: {fullName: name, email, phone, address, matchMethod, contactConflict},
+            checkout_id: checkoutId
+          });
+        if (orderUpsertErr) return fail('Create order', orderUpsertErr);
+        orderId = savedOrderId;
 
 
 
@@ -633,6 +636,7 @@ console.log('BASE ORDER PAYLOAD:', baseOrderPayload);
 					headers: { 'Content-Type': 'text/plain' },
 					body: JSON.stringify({
 					  order_id: orderId,
+                      checkout_id: checkoutId,
 					  order_ref: orderRef,
 					  name,
 					  email,
@@ -672,6 +676,7 @@ console.log('BASE ORDER PAYLOAD:', baseOrderPayload);
 
 
 
+    delete window.RTKCheckoutId;
     // --- SUCCESS UI ---
     context.checkoutMsg.textContent = '';
     context.checkoutModal.style.display = 'none';

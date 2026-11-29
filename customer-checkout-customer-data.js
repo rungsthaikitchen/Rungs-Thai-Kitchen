@@ -21,7 +21,7 @@ async function getNextOrderRef() {
   const num = Number(assigned || 0);
   return 'RTK-' + String(num).padStart(3, '0');
 }
-async function getOrCreateCustomer({ name, email, phone, address }) {
+async function getOrCreateCustomer({ name, email, phone, address, onMatch }) {
 		  const sb = window.sb;
 		  if (!sb) throw new Error('Supabase client not initialised');
 
@@ -50,6 +50,7 @@ async function getOrCreateCustomer({ name, email, phone, address }) {
 				.single();
 			  if (e2) throw e2;
 
+			  onMatch?.('email', Boolean(byEmail.phone && normPhone && byEmail.phone !== normPhone));
 			  return updated;
 			}
 		  }
@@ -76,6 +77,7 @@ async function getOrCreateCustomer({ name, email, phone, address }) {
 				.single();
 			  if (p2) throw p2;
 
+			  onMatch?.('phone', Boolean(byPhone.email && normEmail && byPhone.email.toLowerCase() !== normEmail));
 			  return updated;
 			}
 		  }
@@ -95,7 +97,10 @@ async function getOrCreateCustomer({ name, email, phone, address }) {
 			.select('id')
 			.single();
 
-		  if (!insErr) return inserted;
+		  if (!insErr) {
+            onMatch?.('new', false);
+            return inserted;
+          }
 
 		  // If we hit a unique violation, re-fetch whichever key collided and return that row
 		  if (insErr.code === '23505') {
@@ -106,7 +111,7 @@ async function getOrCreateCustomer({ name, email, phone, address }) {
 				.eq('email', normEmail)
 				.maybeSingle();
 			  if (e3) throw e3;
-			  if (existing?.id) return existing;
+			  if (existing?.id) { onMatch?.('email_retry', null); return existing; }
 			}
 
 			if (normPhone) {
@@ -116,7 +121,7 @@ async function getOrCreateCustomer({ name, email, phone, address }) {
 				.eq('phone', normPhone)
 				.maybeSingle();
 			  if (p3) throw p3;
-			  if (existing?.id) return existing;
+			  if (existing?.id) { onMatch?.('phone_retry', null); return existing; }
 			}
 		  }
 
