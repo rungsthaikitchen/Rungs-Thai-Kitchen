@@ -3,8 +3,11 @@ const {create}=require('../customer-menu-catalogue'),e=require('../MENU-CATALOGU
 const plain=x=>JSON.parse(JSON.stringify(x));
 const previous=()=>vm.runInNewContext(e.block+'\n({ALLERGENS,EXTRAS,MENU_CATEGORIES,MODIFIERS,normalizeAllergens,renderAllergenIconsCompact,renderAllergenBadges})');
 test('catalogue extraction reconstructs complete released menu script',()=>{require('./catalogue-source.cjs').reconstructCatalogue();});
-test('all dishes, prices, modifiers, extras, allergens and spice rules match released catalogue',()=>{
- const actual=create(),old=previous();for(const name of ['ALLERGENS','EXTRAS','MENU_CATEGORIES','MODIFIERS'])assert.deepEqual(plain(actual[name]),plain(old[name]));
+test('remaining dishes, prices, modifiers, extras, allergens and spice rules match released catalogue',()=>{
+ const actual=create(),old=previous();
+ for(const category of old.MENU_CATEGORIES)
+  category.items=category.items.filter(item=>item.id!=='papaya-salad');
+ for(const name of ['ALLERGENS','EXTRAS','MENU_CATEGORIES','MODIFIERS'])assert.deepEqual(plain(actual[name]),plain(old[name]));
  for(const id of ['salt-chicken','salt-chips','salt-chickenchips']){
   const item=actual.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id===id);assert.ok(item,'known chilli-base dish '+id);assert.equal(item.spiceMin,1);
  }

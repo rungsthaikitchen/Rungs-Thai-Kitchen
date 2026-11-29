@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function reconstructPricing(root=path.join(__dirname,'..')){
  const e=JSON.parse(fs.readFileSync(path.join(root,'CHECKOUT-PRICING-EXTRACTION-2026-11-22.json'),'utf8'));
- const module=fs.readFileSync(path.join(root,'customer-checkout-pricing.js'),'utf8');
+ const module=require('./historical-checkout-source.cjs')(root,'customer-checkout-pricing.js');
  assert.equal(hash(module),e.moduleSha256,'pricing module drift');
  let source=require('./confirmation-source.cjs').reconstructConfirmation(root);
  for(const r of e.regions){

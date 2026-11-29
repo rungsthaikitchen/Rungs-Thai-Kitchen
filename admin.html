@@ -1020,6 +1020,7 @@ tbody#tbody tr.row-attention:hover > td {
 
   <main>
     <div class="wrap">
+      <p id="order-contact-notice" role="status" hidden>Some order contacts are unavailable. Refresh Admin before contacting those customers.</p>
       <table class="orders-table">
         <thead>
           <tr>
@@ -2834,7 +2835,7 @@ async function updateOrderStatus(orderId, newStatus) {
               /^RTK-[0-9]+$/.test(legacyPaymentTestRef || '');
 
 			async function loadAndRender() {
-			  const { data: orders, error } = await window.MasterWokAdminClient.loadOrders(() => {
+			  const { data: loadedOrders, error } = await window.MasterWokAdminClient.loadOrders(() => {
                 const query = sb
 			  .from('orders')
 			  .select(`
@@ -2880,6 +2881,7 @@ async function updateOrderStatus(orderId, newStatus) {
 						email,
 						address
 					  ),
+					  has_order_contact,
 					  order_items (
 						*
 					  )
@@ -2896,7 +2898,34 @@ async function updateOrderStatus(orderId, newStatus) {
 			console.error('Error loading orders', error);
 			return;
 		  }
-				 if (!orders) return;
+				 if (!loadedOrders) return;
+                 const contactIds = loadedOrders.filter(order => order.has_order_contact).map(order => order.id);
+                 const contacts = new Map();
+                 let contactsUnavailable = false;
+                 for (let offset = 0; offset < contactIds.length; offset += 75) {
+                   try {
+                     const response = await fetch('/admin-api/amendments', {
+                       method: 'POST',
+                       headers: {'Content-Type': 'application/json'},
+                       body: JSON.stringify({action: 'read_contacts', ids: contactIds.slice(offset, offset + 75)}),
+                       signal: AbortSignal.timeout(8000)
+                     });
+                     if (!response.ok) throw Error('Order contacts unavailable');
+                     const data = await response.json();
+                     for (const contact of data.contacts) contacts.set(contact.order_id, contact);
+                   } catch {
+                     contactsUnavailable = true;
+                     break;
+                   }
+                 }
+                 const orders = loadedOrders.map(order => {
+                   if (!order.has_order_contact) return order;
+                   const contact = contacts.get(order.id);
+                   if (!contact) contactsUnavailable = true;
+                   return {...order, customers: contact || {full_name: 'Contact unavailable'}};
+                 });
+                 const contactNotice = document.getElementById('order-contact-notice');
+                 if (contactNotice) contactNotice.hidden = !contactsUnavailable;
                  if (showLegacyPaymentTest) {
                    render(orders.filter(order => order.is_test === true &&
                      order.order_ref === legacyPaymentTestRef && order.capacity_scheduler === 'LEGACY'));

@@ -289,7 +289,7 @@ async function fetchLoyaltyBalance(phone) {
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ phone: cleanPhone })
+      body: JSON.stringify({ phone: cleanPhone, checkout_id: context.window?.RTKCheckoutId })
     });
 
     const data = await res.json();
