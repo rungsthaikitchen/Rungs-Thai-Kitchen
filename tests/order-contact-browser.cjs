@@ -60,12 +60,15 @@ const server=http.createServer(async(req,res)=>{
   window.L=new Proxy({},{get:()=>()=>chain()});
   window.__sbWrites=[];
   const query=table=>{
-   let action='read';
-   const value=single=>({data:action==='read'?(single?null:[]):single?{id:'00000000-0000-4000-8000-000000000002'}:[],error:null});
+   let action='read', matchColumn;
+   const value=single=>{
+    if(table==='customers'&&action==='read'&&single&&matchColumn==='phone'&&document.getElementById('cust-phone').value==='07700900124')
+     return {data:{id:'00000000-0000-4000-8000-000000000002',email:'different@example.invalid'},error:null};
+    return {data:action==='read'?(single?null:[]):single?{id:'00000000-0000-4000-8000-000000000002'}:[],error:null};};
    const proxy=new Proxy({}, {get(_target,key){
     if(key==='then')return (resolve,reject)=>Promise.resolve(value(false)).then(resolve,reject);
     if(key==='single'||key==='maybeSingle')return async()=>value(true);
-    return (...args)=>{if(['insert','update','upsert','delete'].includes(key)){action=key;window.__sbWrites.push({table,action});}return proxy;};
+    return (...args)=>{if(key==='eq')matchColumn=args[0];if(['insert','update','upsert','delete'].includes(key)){action=key;window.__sbWrites.push({table,action});}return proxy;};
    }});return proxy;
   };
   window.supabase={createClient:()=>({from:query,rpc:async (name,payload)=>{
@@ -116,7 +119,10 @@ const server=http.createServer(async(req,res)=>{
   }
   const {contacts}=await fetch(fixtureOrigin+'/fixture-contact').then(response=>response.json());
   assert.deepEqual(contacts.map(x=>[x.full_name,x.phone]),[['Online fixture','07700900123'],['Telephone fixture','07700900124']]);
-  assert.equal(new Set(contacts.map(x=>x.customer_id)).size,1);
+  assert.ok(contacts[0].customer_id);
+  assert.equal(contacts[1].customer_id,null);
+  assert.equal(contacts[1].contact_conflict,true);
+  assert.equal(contacts[1].match_method,'phone');
   assert.deepEqual(contacts.map(x=>x.checkout_id),confirmationRequests.map(x=>x.checkout_id));
   const adminErrors=[];
   const admin=await browser.newPage({viewport:{width:1365,height:900},timezoneId:'Europe/London'});
@@ -145,7 +151,8 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(await row.getAttribute('data-phone'),contact.phone);
   }
   assert.equal(await table.getByText('Shared overwritten profile',{exact:true}).count(),0);
+  await table.getByText('Customer match needs review. Loyalty on hold.',{exact:true}).waitFor();
   assert.deepEqual(adminErrors,[]);
-  console.log('Two browser checkouts sharing a profile retained different contacts and correlated events.');
+  console.log('Conflicting match stayed unlinked, retained order contact, and showed the Admin review flag.');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e.stack);server.close();process.exitCode=1;});
