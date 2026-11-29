@@ -106,3 +106,31 @@ test('private order contacts require verified production staff access',async()=>
  assert.equal(result.headers.get('Cache-Control'),'no-store');
  assert.equal(calls,1);
 });
+
+test('contact review forwards a verified production staff actor', async () => {
+ const {createHandler} = await modulePromise;
+ const actor = 'owner@example.invalid';
+ let forwarded;
+ const handler = createHandler({
+  validate: () => async c => {
+   c.data.cloudflareAccess = {JWT: {payload: {email: actor}}};
+   return c.next();
+  },
+  fetch: async (url, options) => {
+   forwarded = {url, options};
+   return Response.json({outcome: 'kept_separate'});
+  }
+ });
+ const make = (host, origin = host) => context({request: new Request(host + '/admin-api/amendments', {
+  method: 'POST', headers: {Origin: origin},
+  body: JSON.stringify({action: 'keep_contact_separate', staffActor: 'forged@example.invalid'})
+ })});
+ const production = 'https://rungsthaikitchen.co.uk';
+ assert.equal((await handler(make('https://review.pages.dev'))).status, 503);
+ assert.equal((await handler(make(production, 'https://foreign.example.invalid'))).status, 403);
+ assert.equal(forwarded, undefined);
+ assert.equal((await handler(make(production))).status, 200);
+ assert.equal(forwarded.url.pathname, '/admin-order-contacts');
+ assert.equal(JSON.parse(forwarded.options.body).staffActor, actor);
+ assert.equal(forwarded.options.headers['x-rtk-review-actor'], actor);
+});
