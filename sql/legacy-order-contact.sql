@@ -1,5 +1,7 @@
 BEGIN;
 
+ALTER TABLE public.orders ADD COLUMN has_order_contact boolean NOT NULL DEFAULT false;
+
 CREATE TABLE public.order_contacts (
     order_id uuid PRIMARY KEY REFERENCES public.orders(id) ON DELETE CASCADE,
     checkout_id uuid NOT NULL,
@@ -14,9 +16,7 @@ CREATE TABLE public.order_contacts (
 
 ALTER TABLE public.order_contacts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.order_contacts FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.order_contacts TO authenticated;
-CREATE POLICY admin_select_order_contacts ON public.order_contacts
-    FOR SELECT TO authenticated USING (true);
+GRANT SELECT ON public.order_contacts TO service_role;
 
 -- Store the contact in the same transaction as the existing LEGACY order insert.
 -- The public checkout function remains invoker-rights, so orders' RLS and
@@ -68,7 +68,7 @@ BEGIN
         loyalty_points_redeem_pending, loyalty_points_earned_pending, loyalty_reward_applied, loyalty_expected_balance,
         loyalty_settled, order_type, notes, order_ref,
         payment_preference, preferred_time, asap_requested, communication_preference,
-        idempotency_key
+        idempotency_key, has_order_contact
     ) VALUES (
         input.customer_id, input.subtotal, input.discount,
         input.discount_code, input.discount_amount, input.discount_label,
@@ -78,7 +78,7 @@ BEGIN
         input.loyalty_expected_balance, input.loyalty_settled, input.order_type,
         input.notes, input.order_ref, input.payment_preference,
         input.preferred_time, input.asap_requested, input.communication_preference,
-        input.idempotency_key
+        input.idempotency_key, true
     ) RETURNING id INTO inserted_id;
     RETURN inserted_id;
 END;

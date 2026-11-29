@@ -79,3 +79,30 @@ test('LEGACY pricing routes only allowed actions through its own opt-in writer',
  assert.equal((await handler(make('amend_save',flags))).status,200);
  assert.equal(calls,1);
 });
+
+test('private order contacts require verified production staff access',async()=>{
+ const {createHandler}=await modulePromise;
+ let calls=0,identity='staff-not-allowed@example.invalid';
+ const handler=createHandler({
+  validate:()=>async context=>{
+   context.data.cloudflareAccess={JWT:{payload:{email:identity}}};
+   return context.next();
+  },
+  fetch:async(url,options)=>{
+   calls++;
+   assert.equal(new URL(url).pathname,'/admin-order-contacts');
+   assert.equal(options.headers['x-rtk-review-actor'],identity);
+   return Response.json({contacts:[]});
+  }
+ });
+ const make=(origin)=>context({request:new Request(origin+'/admin-api/amendments',{
+  method:'POST',headers:{Origin:origin},body:'{"action":"read_contacts","ids":["00000000-0000-4000-8000-000000000001"]}'
+ })});
+ assert.equal((await handler(make('https://rungsthaikitchen.co.uk'))).status,403);
+ identity='owner@example.invalid';
+ assert.equal((await handler(make('https://review.pages.dev'))).status,503);
+ const result=await handler(make('https://rungsthaikitchen.co.uk'));
+ assert.equal(result.status,200);
+ assert.equal(result.headers.get('Cache-Control'),'no-store');
+ assert.equal(calls,1);
+});

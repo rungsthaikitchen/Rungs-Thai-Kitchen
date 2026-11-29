@@ -20,7 +20,9 @@ function reconstruct(root=path.join(__dirname,'..')){
  current=current.replace(messageChange.after,messageChange.before);
  let source=invert(current,evidence.bridgeEdits);
  for(const name of ['availability','submission']){
-  const module=fs.readFileSync(path.join(root,'customer-checkout-'+name+'.js'),'utf8');
+  const module=name==='submission'
+   ?require('./historical-checkout-source.cjs')(root,'customer-checkout-submission.js')
+   :fs.readFileSync(path.join(root,'customer-checkout-availability.js'),'utf8');
   const start='// BEGIN extracted '+name+'\n',end='// END extracted '+name+'\n';
   let body=module.slice(module.indexOf(start)+start.length,module.indexOf(end));
   if(name==='submission')body=body.slice(0,-1); // module separator, not original body
