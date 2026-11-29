@@ -2671,11 +2671,11 @@ const discountLabel =
     tr.innerHTML = `
       <td class="mono">${rtkRef}</td>
       <td>
-        <div><strong>${escapeHtml(customer.full_name || '—')}</strong></div>
+        <div><strong>${escapeHtmlForDash(customer.full_name || '—')}</strong></div>
         ${keptSeparate ? '<div class="small">Reviewed. Kept separate from customer profiles. No loyalty awarded.</div>' :
           customer.contact_conflict ? '<div class="small">Customer match needs review. Loyalty on hold.</div>' : ''}
         ${canReviewContact ? '<button type="button" class="btn-small" data-keep-contact-separate>Keep customer separate</button>' : ''}
-        <div class="small muted">${escapeHtml(customer.phone || '')}</div>
+        <div class="small muted">${escapeHtmlForDash(customer.phone || '')}</div>
       </td>
       <td><span class="pill">${(o.order_type || 'collection').toUpperCase()}</span></td>
       <td>${fmtCustomerTime(o.preferred_time, o.asap_requested)}</td>
