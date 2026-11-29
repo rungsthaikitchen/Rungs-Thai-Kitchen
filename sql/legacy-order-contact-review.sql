@@ -9,7 +9,7 @@ CREATE TABLE public.order_contact_reviews (
 );
 
 ALTER TABLE public.order_contact_reviews ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.order_contact_reviews FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.order_contact_reviews FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON public.order_contact_reviews TO service_role;
 
 CREATE FUNCTION public.keep_legacy_order_contact_separate(
