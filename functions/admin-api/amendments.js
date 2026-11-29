@@ -26,13 +26,16 @@ export function createHandler({validate=cloudflareAccessPlugin,fetch=globalThis.
     let raw=await request.text();
     if(new TextEncoder().encode(raw).length>4096)return json({error:'Request too large'},413);
     const payload=JSON.parse(raw);
+    const readingContacts=payload?.action==='read_contacts';
+    const isolatedContactRehearsal=host==='rtk-legacy-amendments-staging.pages.dev' &&
+      env.RTK_ORDER_BACKEND_URL?.replace(/\/$/,'')==='https://legacy-amendments-hosted-rehearsal-master-wok-staging.up.railway.app';
     const legacy=payload?.scheduler==='LEGACY';
-    if(legacy?!legacyEnabled:env.MASTER_WOK_PAYMENTS!=='enabled')return json({error:'Order amendments are disabled'},503);
+    if(readingContacts?!(production||isolatedContactRehearsal):(legacy?!legacyEnabled:env.MASTER_WOK_PAYMENTS!=='enabled'))return json({error:'Order amendments are disabled'},503);
     const actions=legacy?['amend_read','amend_preview','amend_save']:['amend_read','amend_preview','amend_save','amend_confirm_time'];
-    if(!actions.includes(payload?.action))return json({error:'Invalid amendment action'},400);
+    if(!readingContacts&&!actions.includes(payload?.action))return json({error:'Invalid amendment action'},400);
     const {scheduler,...fields}=payload;
     raw=JSON.stringify({...fields,staffActor:email});
-    const response=await fetch(new URL(legacy?'/admin-legacy-amendments':'/admin-payments',env.RTK_ORDER_BACKEND_URL||'https://order-backend-production.up.railway.app'),{
+    const response=await fetch(new URL(readingContacts?'/admin-order-contacts':legacy?'/admin-legacy-amendments':'/admin-payments',env.RTK_ORDER_BACKEND_URL||'https://order-backend-production.up.railway.app'),{
      method:'POST',headers:{'Content-Type':'application/json','x-rtk-proxy-secret':env.RTK_PROXY_SECRET,
       'x-rtk-review-admin-secret':env.MASTER_WOK_REVIEW_ADMIN_SECRET, 'x-rtk-review-actor':email},
      body:raw,redirect:'manual',signal:AbortSignal.timeout(25000)});
