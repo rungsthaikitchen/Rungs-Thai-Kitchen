@@ -2587,12 +2587,15 @@ function render(orders) {
     const tr = document.createElement('tr');
     tr.classList.add('row');
     tr.dataset.capacityScheduler = o.capacity_scheduler || '';
-    if (showLegacyPaymentTest) tr.classList.add('legacy-payment-test-row');
+    if (o.is_test === true) tr.classList.add('legacy-payment-test-row');
 
     const isFuture = isFutureUkDay(o);
     if (isFuture) tr.classList.add('row-attention');
 
     const customer = o.customers || {};
+    const keptSeparate = customer.order_contact_reviews?.outcome === 'kept_separate';
+    const canReviewContact = customer.contact_conflict === true && !keptSeparate &&
+      o.capacity_scheduler === 'LEGACY' && !o.customer_id && !o.loyalty_settled;
 
     const rtkRef = o.order_ref || `RTK-${String(o.id).slice(0, 8)}`;
     const status = o.status || 'pending';
@@ -2668,9 +2671,11 @@ const discountLabel =
     tr.innerHTML = `
       <td class="mono">${rtkRef}</td>
       <td>
-        <div><strong>${customer.full_name || '—'}</strong></div>
-        ${customer.contact_conflict ? '<div class="small">Customer match needs review. Loyalty on hold.</div>' : ''}
-        <div class="small muted">${customer.phone || ''}</div>
+        <div><strong>${escapeHtml(customer.full_name || '—')}</strong></div>
+        ${keptSeparate ? '<div class="small">Reviewed. Kept separate from customer profiles. No loyalty awarded.</div>' :
+          customer.contact_conflict ? '<div class="small">Customer match needs review. Loyalty on hold.</div>' : ''}
+        ${canReviewContact ? '<button type="button" class="btn-small" data-keep-contact-separate>Keep customer separate</button>' : ''}
+        <div class="small muted">${escapeHtml(customer.phone || '')}</div>
       </td>
       <td><span class="pill">${(o.order_type || 'collection').toUpperCase()}</span></td>
       <td>${fmtCustomerTime(o.preferred_time, o.asap_requested)}</td>
@@ -2704,6 +2709,36 @@ const discountLabel =
         <button class="btn-small btn-complete" data-order-id="${o.id}">Completed</button>
       </div></td>
     `;
+
+    tr.querySelector('[data-keep-contact-separate]')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const reason = prompt(
+        `Keep ${rtkRef} separate from existing customer profiles? No loyalty will be awarded. Enter a brief reason without customer details.`
+      )?.trim();
+      if (!reason) return;
+      if (reason.length > 300) {
+        alert('Please enter a reason of 300 characters or fewer.');
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        const response = await fetch('/admin-api/amendments', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({action: 'keep_contact_separate', orderId: o.id, reason}),
+          signal: AbortSignal.timeout(30000)
+        });
+        if (!response.ok || (await response.json()).outcome !== 'kept_separate') {
+          throw Error('Review could not be confirmed');
+        }
+        await loadAndRender();
+      } catch {
+        alert('Admin could not confirm the review. Refresh to check the saved outcome before trying again.');
+      } finally {
+        button.disabled = false;
+      }
+    });
 
     // ---- details row ----
     const details = document.createElement('div');
