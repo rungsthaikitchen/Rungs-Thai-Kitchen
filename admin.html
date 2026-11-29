@@ -2669,6 +2669,7 @@ const discountLabel =
       <td class="mono">${rtkRef}</td>
       <td>
         <div><strong>${customer.full_name || '—'}</strong></div>
+        ${customer.contact_conflict ? '<div class="small">Customer match needs review. Loyalty on hold.</div>' : ''}
         <div class="small muted">${customer.phone || ''}</div>
       </td>
       <td><span class="pill">${(o.order_type || 'collection').toUpperCase()}</span></td>
