@@ -38,6 +38,10 @@ async function getOrCreateCustomer({ name, email, phone, address, onMatch }) {
 			if (e1) throw e1;
 
 			if (byEmail?.id) {
+              if (byEmail.phone && normPhone && byEmail.phone !== normPhone) {
+                onMatch?.('email', true);
+                return null;
+              }
 			  // Update existing
 			  const updatePayload = { full_name: name, address: address || null };
 			  if (!byEmail.phone && normPhone) updatePayload.phone = normPhone;
@@ -65,6 +69,10 @@ async function getOrCreateCustomer({ name, email, phone, address, onMatch }) {
 			if (p1) throw p1;
 
 			if (byPhone?.id) {
+              if (byPhone.email && normEmail && byPhone.email.toLowerCase() !== normEmail) {
+                onMatch?.('phone', true);
+                return null;
+              }
 			  // Update existing
 			  const updatePayload = { full_name: name, address: address || null };
 			  if (!byPhone.email && normEmail) updatePayload.email = normEmail;
@@ -111,7 +119,7 @@ async function getOrCreateCustomer({ name, email, phone, address, onMatch }) {
 				.eq('email', normEmail)
 				.maybeSingle();
 			  if (e3) throw e3;
-			  if (existing?.id) { onMatch?.('email_retry', null); return existing; }
+			  if (existing?.id) { onMatch?.('email_retry', true); return null; }
 			}
 
 			if (normPhone) {
@@ -121,7 +129,7 @@ async function getOrCreateCustomer({ name, email, phone, address, onMatch }) {
 				.eq('phone', normPhone)
 				.maybeSingle();
 			  if (p3) throw p3;
-			  if (existing?.id) { onMatch?.('phone_retry', null); return existing; }
+			  if (existing?.id) { onMatch?.('phone_retry', true); return null; }
 			}
 		  }
 

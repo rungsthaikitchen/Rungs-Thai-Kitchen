@@ -29,16 +29,12 @@ test('order references preserve all supported RPC response shapes and errors',as
  const f=fixture([bad({message:'offline'})]);await assert.rejects(create(f).getNextOrderRef(),e=>e.message==='offline');
  assert.equal(f.calls[1][0],'error');
 });
-test('customer lookup, insert and collision paths preserve results and exact database requests',async()=>{
+test('compatible customer lookups and inserts preserve results and exact database requests',async()=>{
  const duplicate={code:'23505',message:'duplicate'},failure={code:'ERROR',message:'failed'};
  const cases=[
   [ok({id:1,phone:null}),ok({id:1})],
-  [ok({id:1,phone:'existing'}),ok({id:1})],
   [ok(null),ok({id:2,email:null}),ok({id:2})],
-  [ok(null),ok({id:2,email:'existing'}),ok({id:2})],
   [ok(null),ok(null),ok({id:3})],
-  [ok(null),ok(null),bad(duplicate),ok({id:4})],
-  [ok(null),ok(null),bad(duplicate),ok(null),ok({id:5})],
   [ok(null),ok(null),bad(duplicate),ok(null),ok(null)],
   [bad(failure)], [ok({id:1}),bad(failure)], [ok(null),bad(failure)],
   [ok(null),ok({id:2}),bad(failure)], [ok(null),ok(null),bad(failure)],
@@ -64,4 +60,22 @@ test('missing contact fields insert nulls, and client replacement remains live',
  delete f.window.sb;
  await assert.rejects(api.getNextOrderRef(),/Supabase client not initialised/);
  await assert.rejects(api.getOrCreateCustomer(customer),/Supabase client not initialised/);
+});
+
+test('conflicting contacts and uncertain concurrent matches leave the existing profile untouched',async()=>{
+ const duplicate=bad({code:'23505'});
+ const cases=[
+  [[ok({id:1,phone:'07000000001'})],'email'],
+  [[ok(null),ok({id:2,email:'other@example.com'})],'phone'],
+  [[ok(null),ok(null),duplicate,ok({id:4})],'email_retry'],
+  [[ok(null),ok(null),duplicate,ok(null),ok({id:5})],'phone_retry']
+ ];
+ for(const [responses,method] of cases){
+  const f=fixture(responses),reported=[];
+  const result=await create(f).getOrCreateCustomer({...customer,onMatch:(...args)=>reported.push(args)});
+  assert.equal(result,null);
+  assert.deepEqual(reported,[[method,true]]);
+  assert.equal(f.queue.length,0);
+  assert.ok(!f.calls.flat().some(([verb])=>verb==='update'));
+ }
 });

@@ -347,7 +347,7 @@ if (!hasFreeDelivery && (!routeMilesNow || routeMilesNow <= 0)) {
       });
       customerId = row?.id;
     }
-    if (!customerId) {
+    if (!customerId && !contactConflict) {
       context.checkoutMsg.style.color = '#b02a2a';
       context.checkoutMsg.textContent = 'Sorry — we could not save your details.';
       return;
@@ -513,7 +513,7 @@ total: Number(submitTotals.total.toFixed(2)),
 
   // loyalty fields
   loyalty_discount: Number((submitTotals.loyalty_discount || 0).toFixed(2)),
-  loyalty_points_redeem_pending: Number(submitTotals.loyalty_points_redeem_pending || 0),
+  loyalty_points_redeem_pending: contactConflict ? 0 : Number(submitTotals.loyalty_points_redeem_pending || 0),
   loyalty_points_earned_pending: Number(submitTotals.loyalty_points_earned_pending || 0),
   loyalty_reward_applied: !!submitTotals.loyalty_reward_applied,
   loyalty_expected_balance: Number.isFinite(submitTotals.loyalty_expected_balance)
