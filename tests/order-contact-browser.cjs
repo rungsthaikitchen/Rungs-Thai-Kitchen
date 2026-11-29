@@ -1,0 +1,151 @@
+// Real DOM/checkout event test with all external providers intercepted. This
+// checks browser integration; it is not deployed Cloudflare/Railway certification.
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const fixtureOrigin='http://127.0.0.1:55508';
+const confirmationRequests=[],loyaltyRequests=[];
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const server=http.createServer(async(req,res)=>{
+ const u=new URL(req.url,'http://localhost');
+ if(u.pathname==='/admin'){
+  res.setHeader('Content-Type','text/html; charset=utf-8');
+  res.end(fs.readFileSync(path.join(root,'admin.html')));return;
+ }
+ if(u.pathname==='/admin-api/amendments'&&req.method==='POST'){
+  let body='';for await(const chunk of req)body+=chunk;
+  const {ids}=JSON.parse(body);
+  const {contacts}=await fetch(fixtureOrigin+'/fixture-contact').then(response=>response.json());
+  res.setHeader('Content-Type','application/json');
+  res.end(JSON.stringify({contacts:contacts.filter(contact=>ids.includes(contact.order_id))}));return;
+ }
+ if(u.pathname==='/admin-api/legacy-payment-ui-config'){
+  res.setHeader('Content-Type','text/javascript');res.end('');return;
+ }
+ if(u.pathname.startsWith('/master-wok-')||u.pathname.startsWith('/new-customer-')||u.pathname.startsWith('/customer-review-')){
+  const file=path.join(root,path.basename(u.pathname));
+  if(fs.existsSync(file)){
+   res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(file));return;
+  }
+ }
+ if(u.pathname==='/fixture-contact'){
+  let body='';for await(const chunk of req)body+=chunk;
+  const response=await fetch(fixtureOrigin+u.pathname,{method:req.method,...(body?{body}:{}),
+   headers:{'Content-Type':'application/json'}});
+  res.writeHead(response.status,{'Content-Type':'application/json'});res.end(await response.text());return;
+ }
+ if(u.pathname==='/api/booking-mode'){
+  res.setHeader('Content-Type','application/json');
+  res.end(JSON.stringify({mode:'LEGACY'}));return;
+ }
+ if(u.pathname==='/api/booking'||u.pathname==='/api/booking-availability'){
+  res.writeHead(500);res.end('Unexpected Master Wok request');return;
+ }
+ if(u.pathname==='/api/service-state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({effective_service_state:{mode:'normal',capacity_throttle:0}}));return;}
+ if(['/customer-checkout-loyalty-phone.js','/customer-checkout-events.js','/customer-checkout-time-eligibility.js','/customer-legacy-kitchen-schedule.js','/customer-legacy-kitchen-allocator.js','/customer-interactions.js','/customer-checkout-reset.js','/customer-delivery-quotes.js','/customer-page-controls.js','/customer-menu-overlay.js','/customer-order-success-compat.js','/customer-customisation-dialog.js','/customer-customisation-selectors.js','/customer-customisation-pricing.js','/customer-basket-controls.js','/customer-menu-rendering.js','/customer-menu-catalogue.js','/customer-menu-basket.js','/customer-checkout-availability.js','/customer-checkout-dialog.js','/customer-checkout-submission.js','/customer-checkout-pricing.js','/customer-checkout-confirmation.js','/customer-checkout-customer-data.js','/customer-checkout-display.js','/customer-checkout-service.js','/customer-checkout.js'].includes(u.pathname)){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,u.pathname.slice(1))));return;}
+ if(u.pathname==='/master-wok-checkout-client.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'master-wok-checkout-client.js')));return;}
+ if(u.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}
+ res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ let args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'];
+ if(process.env.MW_BROWSER_PACKAGE)args=(await import(process.env.MW_BROWSER_PACKAGE)).default.args;
+ const browser=await chromium.launch({headless:true,executablePath:process.env.MW_BROWSER_EXECUTABLE||undefined,args});
+ const page=await browser.newPage({viewport:{width:390,height:844},timezoneId:'Europe/London'}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('dialog',dialog=>dialog.dismiss());
+ await page.addInitScript(()=>{
+  const chain=()=>new Proxy(function(){return chain();},{get:(_t,key)=>key==='then'?undefined:()=>chain()});
+  window.L=new Proxy({},{get:()=>()=>chain()});
+  window.__sbWrites=[];
+  const query=table=>{
+   let action='read';
+   const value=single=>({data:action==='read'?(single?null:[]):single?{id:'00000000-0000-4000-8000-000000000002'}:[],error:null});
+   const proxy=new Proxy({}, {get(_target,key){
+    if(key==='then')return (resolve,reject)=>Promise.resolve(value(false)).then(resolve,reject);
+    if(key==='single'||key==='maybeSingle')return async()=>value(true);
+    return (...args)=>{if(['insert','update','upsert','delete'].includes(key)){action=key;window.__sbWrites.push({table,action});}return proxy;};
+   }});return proxy;
+  };
+  window.supabase={createClient:()=>({from:query,rpc:async (name,payload)=>{
+   if(name!=='submit_legacy_order_with_contact')return {data:{assigned:123},error:null};
+   const response=await fetch('/fixture-contact',{method:'POST',body:JSON.stringify(payload)});
+   return response.json();
+  }})};
+ });
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('send-order-confirmation'))confirmationRequests.push(route.request().postDataJSON());
+  if(url.pathname.includes('loyalty-balance')){loyaltyRequests.push(route.request().postDataJSON());return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,loyalty:{points_balance:0,reward_available:0}})});}
+  if(url.pathname.includes('supabase.js')||url.pathname.includes('jspdf'))return route.fulfill({contentType:'text/javascript',body:''});
+  if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'});
+  return route.fulfill({contentType:'application/json',body:JSON.stringify({data:[],success:true,ok:true})});
+ });
+ try{
+  await page.clock.setFixedTime(new Date('2026-11-04T12:00:00Z'));
+  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
+  for(const [name,phone] of [['Online fixture','07700900123'],['Telephone fixture','07700900124']]){
+  await page.evaluate(async()=>{
+   window.basket.push({name:'Green Curry',itemId:'green-curry',mods:[{id:'chicken',name:'Chicken',delta:1}],unitPrice:9,qty:1,img:'',spice:1});
+   renderOrder();await window.openCheckout(9);
+  });
+  await page.locator('#cust-name').fill(name);
+  await page.locator('#cust-email').fill(process.env.MW_BROWSER_EMAIL||'browser@example.invalid');
+  await page.locator('#cust-phone').fill(phone);
+  await page.locator('#cust-preferred-date').fill('2026-11-04');
+  await page.locator('#cust-preferred-date').dispatchEvent('change');
+  await page.waitForFunction(()=>document.getElementById('cust-preferred-time-select').options.length>1);
+  const choices=await page.locator('#cust-preferred-time-select').evaluate(el=>[...el.options].filter(o=>!o.disabled&&o.value).map(o=>({value:o.value,text:o.textContent})));
+  assert.ok(choices.length,'No available time options');
+  await page.locator('#cust-preferred-time-select').selectOption(choices.find(o=>o.text.includes('17:30'))?.value||choices[0].value);
+  await page.locator('#checkout-submit').click();
+  await page.waitForFunction(()=>window.basket.length===0||document.getElementById('checkout-msg').textContent.includes('failed'),null,{timeout:30000});
+  const result=await page.evaluate(()=>({basketCount:window.basket.length,message:document.getElementById('checkout-msg').textContent,writes:window.__sbWrites,totals:window.__lastOrderTotals}));
+  assert.equal(result.basketCount,0,JSON.stringify({result,errors}));
+  assert.ok(result.writes.some(write=>write.table==='order_items'));
+  assert.equal(result.totals.total,9);
+  }
+  assert.deepEqual(errors,[]);
+  assert.equal(confirmationRequests.length,2);
+  const [first,second]=confirmationRequests;
+  assert.notEqual(first.checkout_id,second.checkout_id);
+  for(const request of confirmationRequests){
+   assert.ok(loyaltyRequests.some(lookup=>lookup.checkout_id===request.checkout_id&&lookup.phone===request.phone));
+  }
+  const {contacts}=await fetch(fixtureOrigin+'/fixture-contact').then(response=>response.json());
+  assert.deepEqual(contacts.map(x=>[x.full_name,x.phone]),[['Online fixture','07700900123'],['Telephone fixture','07700900124']]);
+  assert.equal(new Set(contacts.map(x=>x.customer_id)).size,1);
+  assert.deepEqual(contacts.map(x=>x.checkout_id),confirmationRequests.map(x=>x.checkout_id));
+  const adminErrors=[];
+  const admin=await browser.newPage({viewport:{width:1365,height:900},timezoneId:'Europe/London'});
+  admin.on('pageerror',error=>adminErrors.push(error.message));
+  await admin.clock.setFixedTime(new Date('2026-11-04T12:00:00Z'));
+  await admin.addInitScript(orders=>{
+   window.supabase={createClient:()=>({channel:()=>({on(){return this;},subscribe(){return this;}}),from(table){
+    const proxy=new Proxy({}, {get(_target,key){
+     if(key==='then')return resolve=>resolve({data:table==='orders'?orders:[],error:null});
+     return ()=>proxy;
+    }});
+    return proxy;
+   }})};
+  }, contacts.map((contact,i)=>({id:contact.order_id,customer_id:contact.customer_id,has_order_contact:true,
+   order_ref:'RTK-FIXTURE-'+(i+1),status:'pending',capacity_scheduler:'LEGACY',total:9,subtotal:9,
+   created_at:'2026-11-04T11:00:00Z',preferred_time:'2026-11-04T18:00:00Z',order_type:'collection',
+   customers:{full_name:'Shared overwritten profile',phone:'07700900999'},order_items:[]})));
+  await admin.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.fulfill({
+   contentType:'text/javascript',body:''
+  }));
+  await admin.goto('http://127.0.0.1:'+server.address().port+'/admin');
+  const table=admin.locator('#tbody');
+  for(const [i,contact] of contacts.entries()){
+   const row=table.getByRole('row').filter({hasText:'RTK-FIXTURE-'+(i+1)});
+   await row.getByText(contact.full_name,{exact:true}).waitFor({timeout:10000});
+   assert.equal(await row.getAttribute('data-phone'),contact.phone);
+  }
+  assert.equal(await table.getByText('Shared overwritten profile',{exact:true}).count(),0);
+  assert.deepEqual(adminErrors,[]);
+  console.log('Two browser checkouts sharing a profile retained different contacts and correlated events.');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e.stack);server.close();process.exitCode=1;});
