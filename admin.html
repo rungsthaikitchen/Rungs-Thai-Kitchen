@@ -2594,7 +2594,8 @@ function render(orders) {
 
     const customer = o.customers || {};
     const keptSeparate = customer.order_contact_reviews?.outcome === 'kept_separate';
-    const canReviewContact = customer.contact_conflict === true && !keptSeparate &&
+    const linkedVerified = customer.order_contact_reviews?.outcome === 'linked_verified';
+    const canReviewContact = customer.contact_conflict === true && !keptSeparate && !linkedVerified &&
       o.capacity_scheduler === 'LEGACY' && !o.customer_id && !o.loyalty_settled;
 
     const rtkRef = o.order_ref || `RTK-${String(o.id).slice(0, 8)}`;
@@ -2672,9 +2673,12 @@ const discountLabel =
       <td class="mono">${rtkRef}</td>
       <td>
         <div><strong>${escapeHtmlForDash(customer.full_name || '—')}</strong></div>
-        ${keptSeparate ? '<div class="small">Reviewed. Kept separate from customer profiles. No loyalty awarded.</div>' :
+        ${linkedVerified ? '<div class="small">Reviewed. Linked to a verified customer.</div>' : keptSeparate ? '<div class="small">Reviewed. Kept separate from customer profiles. No loyalty awarded.</div>' :
           customer.contact_conflict ? '<div class="small">Customer match needs review. Loyalty on hold.</div>' : ''}
         ${canReviewContact ? '<button type="button" class="btn-small" data-keep-contact-separate>Keep customer separate</button>' : ''}
+        ${canReviewContact && customer.verifiedLinkEnabled === true && !o.is_test &&
+          ['pending', 'accepted', 'confirmed', 'customer_accepted_time'].includes(status)
+          ? '<button type="button" class="btn-small" data-link-verified-customer>Link to verified customer</button>' : ''}
         <div class="small muted">${escapeHtmlForDash(customer.phone || '')}</div>
       </td>
       <td><span class="pill">${(o.order_type || 'collection').toUpperCase()}</span></td>
@@ -2735,6 +2739,53 @@ const discountLabel =
         await loadAndRender();
       } catch {
         alert('Admin could not confirm the review. Refresh to check the saved outcome before trying again.');
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    tr.querySelector('[data-link-verified-customer]')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const previousOrderRef = prompt(
+        'Enter a completed order reference you have independently confirmed belongs to this customer.'
+      )?.trim().toUpperCase();
+      if (!previousOrderRef) return;
+      if (!/^RTK-[0-9]{1,20}$/.test(previousOrderRef)) {
+        alert('Enter a valid RTK order reference.');
+        return;
+      }
+
+      button.disabled = true;
+      const requestReview = async payload => {
+        const response = await fetch('/admin-api/amendments', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(30000)
+        });
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error || 'Customer review unavailable.');
+        return result;
+      };
+
+      try {
+        const candidate = await requestReview({action: 'find_verified_customer', previousOrderRef});
+        const reason = prompt(
+          `Link ${rtkRef} to ${candidate.customerName} from ${previousOrderRef}? Enter how you verified the match without including customer details.`
+        )?.trim();
+        if (!reason) return;
+        if (reason.length > 300) {
+          alert('Please enter a reason of 300 characters or fewer.');
+          return;
+        }
+        const result = await requestReview({
+          action: 'link_verified_customer', orderId: o.id, previousOrderRef,
+          customerId: candidate.customerId, reason
+        });
+        if (result.outcome !== 'linked_verified') throw Error('Review outcome unavailable.');
+        await loadAndRender();
+      } catch (error) {
+        alert(`${error.message} Refresh Admin to check the saved outcome before retrying.`);
       } finally {
         button.disabled = false;
       }
@@ -2948,7 +2999,9 @@ async function updateOrderStatus(orderId, newStatus) {
                      });
                      if (!response.ok) throw Error('Order contacts unavailable');
                      const data = await response.json();
-                     for (const contact of data.contacts) contacts.set(contact.order_id, contact);
+                     for (const contact of data.contacts) contacts.set(contact.order_id, {
+                       ...contact, verifiedLinkEnabled: data.verifiedLinkEnabled === true
+                     });
                    } catch {
                      contactsUnavailable = true;
                      break;
