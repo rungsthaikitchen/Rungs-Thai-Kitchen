@@ -93,6 +93,31 @@ const server=http.createServer(async(req,res)=>{
   const checkoutClose = checkout.getByRole('button', {name: 'Close', exact: true});
   const pageCheckout = page.locator('#open-checkout');
   const menuLink = page.locator('#menu-link');
+
+  await menuLink.press('Enter');
+  const menu = page.locator('#menu-overlay');
+  await menu.waitFor({state: 'visible'});
+  assert.equal(await menu.getAttribute('aria-hidden'), 'false');
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'menu-overlay-close');
+
+  const customise = menu.getByRole('button', {name: 'customise', exact: true}).first();
+  await customise.press('Enter');
+  const dishDialog = page.locator('#modal');
+  await dishDialog.waitFor({state: 'visible'});
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'modal-close');
+
+  await page.keyboard.press('Escape');
+  await dishDialog.waitFor({state: 'hidden'});
+  assert.ok(await menu.isVisible(), 'The first Escape should leave the menu open');
+  assert.ok(await customise.evaluate(button => button === document.activeElement),
+   'The first Escape should restore focus to Customise');
+
+  await page.keyboard.press('Escape');
+  await menu.waitFor({state: 'hidden'});
+  assert.equal(await menu.getAttribute('aria-hidden'), 'true');
+  assert.ok(await menuLink.evaluate(link => link === document.activeElement),
+   'The second Escape should restore focus to Menu');
+
   const journeys = [
    {name: 'Online fixture', phone: '07700900123', trigger: pageCheckout, returnTo: pageCheckout},
    {name: 'Telephone fixture', phone: '07700900124', trigger: page.locator('#menu-checkout-btn'), returnTo: menuLink},
