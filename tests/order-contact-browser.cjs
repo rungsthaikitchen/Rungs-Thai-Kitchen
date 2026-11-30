@@ -89,11 +89,31 @@ const server=http.createServer(async(req,res)=>{
  try{
   await page.clock.setFixedTime(new Date('2026-11-04T12:00:00Z'));
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-  for(const [name,phone] of [['Online fixture','07700900123'],['Telephone fixture','07700900124']]){
-  await page.evaluate(async()=>{
+  const checkout = page.getByRole('dialog', {name: 'Checkout', exact: true});
+  const checkoutClose = checkout.getByRole('button', {name: 'Close', exact: true});
+  const pageCheckout = page.locator('#open-checkout');
+  const menuLink = page.locator('#menu-link');
+  const journeys = [
+   {name: 'Online fixture', phone: '07700900123', trigger: pageCheckout, returnTo: pageCheckout},
+   {name: 'Telephone fixture', phone: '07700900124', trigger: page.locator('#menu-checkout-btn'), returnTo: menuLink},
+  ];
+  for(const {name, phone, trigger, returnTo} of journeys){
+  await page.evaluate(()=>{
    window.basket.push({name:'Green Curry',itemId:'green-curry',mods:[{id:'chicken',name:'Chicken',delta:1}],unitPrice:9,qty:1,img:'',spice:1});
-   renderOrder();await window.openCheckout(9);
+   renderOrder();
   });
+  if(returnTo === menuLink) await menuLink.press('Enter');
+  await trigger.waitFor({state: 'visible', timeout: 10000});
+  await trigger.press('Enter');
+  await checkout.waitFor({state: 'visible', timeout: 10000});
+  assert.ok(await checkoutClose.evaluate(button => button === document.activeElement),
+   'Checkout should focus Close when it opens');
+  await checkout.getByRole('button', {name: 'Cancel', exact: true}).press('Enter');
+  await checkout.waitFor({state: 'hidden', timeout: 10000});
+  assert.ok(await returnTo.evaluate(button => button === document.activeElement),
+   'Cancelling checkout should restore focus to the entry point');
+  await pageCheckout.press('Enter');
+  await checkout.waitFor({state: 'visible', timeout: 10000});
   await page.locator('#cust-name').fill(name);
   await page.locator('#cust-email').fill(process.env.MW_BROWSER_EMAIL||'browser@example.invalid');
   await page.locator('#cust-phone').fill(phone);
