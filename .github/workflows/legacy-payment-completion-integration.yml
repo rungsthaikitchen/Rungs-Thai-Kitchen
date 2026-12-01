@@ -48,7 +48,7 @@ jobs:
           token: ${{ secrets.LEGACY_BACKEND_READ_TOKEN }}
           persist-credentials: false
           repository: rungsthaikitchen/order-backend
-          ref: feature/legacy-payment-completion-2026-11-29
+          ref: 93684f3929036a64860b3ea7efadefb16a481383
           path: backend
 
       - uses: actions/setup-python@v5
