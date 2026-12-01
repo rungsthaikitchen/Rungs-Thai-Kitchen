@@ -11,17 +11,17 @@ class Element{
  showModal(){this.open=true}
  close(){this.open=false}
 }
-function fixture(fetch,onComplete){
+function fixture(fetch,onComplete,combinedCompletion=false){
  const body=new Element('body');
  const document={body,createElement:tag=>new Element(tag)};
- const dialog=createLegacyPaymentDialog({document,fetch,onComplete,crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000002'},
+ const dialog=createLegacyPaymentDialog({document,fetch,onComplete,combinedCompletion,crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000002'},
   order:{id:'00000000-0000-4000-8000-000000000001',order_ref:'RTK-TEST',total:'32.50'}});
  const form=dialog.dialog.children[0];
  const find=name=>{
   const scan=node=>node.name===name?node:node.children?.map(scan).find(Boolean);
   return scan(form);
  };
- const submit=()=>form.handlers.submit({preventDefault(){}});
+ const submit=(submitter)=>form.handlers.submit({preventDefault(){},submitter});
  return {dialog,form,find,submit};
 }
 test('selects payment method and sends trusted payment fields',async()=>{
@@ -162,4 +162,152 @@ test('leaving completion unchecked records payment alone',async()=>{
  ui.find('billMethod').value='card';
  await ui.submit();
  assert.equal(completed,false);
+});
+
+
+function combinedFixture(fetch,onComplete){
+ const ui=fixture(fetch,onComplete,true);
+ ui.find('billMethod').value='card';
+ const buttons=ui.form.children.filter(
+  n=>n.tag==='button'&&n.type==='submit'
+ );
+ assert.equal(buttons.length,2);
+ assert.equal(ui.find('completeOrder'),undefined);
+ return {
+  ...ui,
+  primary:buttons[0],
+  secondary:buttons[1],
+  status:ui.form.children.at(-1)
+ };
+}
+
+test('combined primary action records and completes atomically',async()=>{
+ let payload,legacyCalls=0;
+ const ui=combinedFixture(async(_url,options)=>{
+  payload=JSON.parse(options.body);
+  return Response.json({
+   success:true,completed:true,status:'completed',
+   loyaltySettled:true,loyaltyHeld:false
+  });
+ },async()=>{legacyCalls++});
+
+ assert.equal(ui.primary.textContent,'Record payment & complete order');
+ await ui.submit(ui.primary);
+
+ assert.equal(payload.action,'record_and_complete');
+ assert.equal(legacyCalls,0);
+ assert.match(ui.status.textContent,/payment recorded and order completed/i);
+ assert.equal(ui.primary.disabled,true);
+ assert.equal(ui.secondary.disabled,true);
+});
+
+test('secondary action records payment without completing',async()=>{
+ let payload,legacyCalls=0;
+ const ui=combinedFixture(async(_url,options)=>{
+  payload=JSON.parse(options.body);
+  return Response.json({success:true});
+ },async()=>{legacyCalls++});
+
+ await ui.submit(ui.secondary);
+
+ assert.equal(payload.action,'record');
+ assert.equal(legacyCalls,0);
+ assert.equal(ui.primary.disabled,true);
+ assert.equal(ui.secondary.disabled,true);
+});
+
+test('combined payment reports held loyalty without treating payment as failed',async()=>{
+ const ui=combinedFixture(async()=>Response.json({
+  success:true,completed:true,status:'completed',
+  loyaltySettled:false,loyaltyHeld:true
+ }));
+
+ await ui.submit(ui.primary);
+
+ assert.match(ui.status.textContent,/loyalty held for customer identity review/i);
+ assert.equal(ui.primary.disabled,true);
+ assert.equal(ui.secondary.disabled,true);
+});
+
+test('combined retry preserves action and payment key after HTTP 503',async()=>{
+ const sent=[];
+ const ui=combinedFixture(async(_url,options)=>{
+  sent.push(options.body);
+  if(sent.length===1)return Response.json({
+   success:false,
+   reason:'PAYMENT_OUTCOME_UNKNOWN_RETRY_SAME_KEY'
+  },{status:503});
+  return Response.json({
+   success:true,replayed:true,completed:true,
+   status:'completed',loyaltySettled:true,loyaltyHeld:false
+  });
+ });
+
+ await ui.submit(ui.primary);
+
+ assert.equal(ui.primary.disabled,false);
+ assert.equal(ui.secondary.disabled,true);
+ assert.equal(ui.find('billAmount').disabled,true);
+
+ await ui.submit(ui.primary);
+
+ assert.equal(sent.length,2);
+ assert.equal(sent[0],sent[1]);
+ assert.equal(JSON.parse(sent[1]).action,'record_and_complete');
+});
+
+test('payment-only retry cannot change into combined completion',async()=>{
+ const sent=[];
+ const ui=combinedFixture(async(_url,options)=>{
+  sent.push(options.body);
+  if(sent.length===1)throw Error('network lost');
+  return Response.json({success:true,replayed:true});
+ });
+
+ await ui.submit(ui.secondary);
+
+ assert.equal(ui.primary.disabled,true);
+ assert.equal(ui.secondary.disabled,false);
+ assert.equal(ui.secondary.textContent,'Retry payment only');
+
+ await ui.submit(ui.secondary);
+
+ assert.equal(sent.length,2);
+ assert.equal(sent[0],sent[1]);
+ assert.equal(JSON.parse(sent[1]).action,'record');
+});
+
+test('definitive combined rejection disables both payment actions',async()=>{
+ let calls=0;
+ const ui=combinedFixture(async()=>{
+  calls++;
+  return Response.json({
+   success:false,reason:'ORDER_NOT_COMPLETABLE'
+  },{status:409});
+ });
+
+ await ui.submit(ui.primary);
+
+ assert.equal(ui.primary.disabled,true);
+ assert.equal(ui.secondary.disabled,true);
+
+ await ui.submit(ui.secondary);
+ assert.equal(calls,1);
+});
+
+test('confirmed combined payment cannot be submitted again',async()=>{
+ let calls=0;
+ const ui=combinedFixture(async()=>{
+  calls++;
+  return Response.json({
+   success:true,completed:true,status:'completed',
+   loyaltySettled:true,loyaltyHeld:false
+  });
+ });
+
+ await ui.submit(ui.primary);
+ await ui.submit(ui.primary);
+ await ui.submit(ui.secondary);
+
+ assert.equal(calls,1);
 });

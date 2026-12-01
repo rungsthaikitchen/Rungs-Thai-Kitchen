@@ -24,8 +24,16 @@ export function createHandler({validate=cloudflareAccessPlugin,fetch=globalThis.
     if(new TextEncoder().encode(raw).length>4096)return json({error:'Request too large'},413);
     let payload;
     try{payload=JSON.parse(raw)}catch(_){return json({error:'Invalid JSON'},400)}
-    if(!payload||Array.isArray(payload)||typeof payload!=='object'||payload.action!=='record'||
+    if(!payload||Array.isArray(payload)||typeof payload!=='object'||
+       !['record','record_and_complete'].includes(payload.action)||
        typeof payload.orderId!=='string')return json({error:'Payment recording payload required'},400);
+
+    if(payload.action==='record_and_complete'&&
+       env.LEGACY_PAYMENT_COMPLETION!=='enabled')
+     return json({
+      success:false,
+      reason:'COMBINED_COMPLETION_NOT_ENABLED'
+     },409);
     // The authenticated Access assertion, never browser JSON, supplies staff identity.
     const {staffActor: _ignoredStaffActor, ...trustedPayload}=payload;
     const response=await fetch(new URL('/admin-legacy-payment-record',

@@ -2807,10 +2807,11 @@ if (allergenBtn) {
         const mountPoint = document.createElement('span');
         mountPoint.className = 'legacy-payment-admin-control';
         actions.appendChild(mountPoint);
-        import('/legacy-payment-admin-mount.mjs?v=complete-order-20261126')
+        import('/legacy-payment-admin-mount.mjs?v=atomic-completion-20261201')
           .then(({mountLegacyPaymentControl}) => mountLegacyPaymentControl({
             document, fetch: window.fetch.bind(window), crypto: window.crypto,
             order: o, container: mountPoint, deferPreflight: true,
+            combinedCompletionEnabled: window.RTK_LEGACY_PAYMENT_COMPLETION_ENABLED === true,
             onComplete: () => window.MasterWokAdminClient.submit({action:'complete',orderId:o.id}),
             onRecorded: () => loadAndRender()
           }))

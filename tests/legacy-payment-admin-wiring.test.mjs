@@ -34,15 +34,33 @@ test('production UI requires both Pages flags and stays off on preview hosts', a
  const production = {url:'https://rungsthaikitchen.co.uk/admin-api/legacy-payment-ui-config'};
  const preview = {url:'https://preview.pages.dev/admin-api/legacy-payment-ui-config'};
  const flags = {LEGACY_PAYMENT_PREFLIGHT:'enabled', LEGACY_PAYMENT_RECORDING:'enabled'};
- for (const [request, env, enabled] of [
+ const combined = {...flags, LEGACY_PAYMENT_COMPLETION:'enabled'};
+ for (const [request, env, enabled, completionEnabled = false] of [
   [production, {}, false],
   [production, {LEGACY_PAYMENT_PREFLIGHT:'enabled'}, false],
   [production, {LEGACY_PAYMENT_RECORDING:'enabled'}, false],
   [preview, flags, false],
-  [production, flags, true]
+  [production, flags, true],
+  [production, combined, true, true],
+  [preview, combined, false, false],
+  [production, {LEGACY_PAYMENT_COMPLETION:'enabled'}, false, false],
+  [production, {...flags, LEGACY_PAYMENT_COMPLETION:'disabled'}, true, false],
+  [production, {...flags, LEGACY_PAYMENT_COMPLETION:'true'}, true, false],
+  [production, {...combined, LEGACY_PAYMENT_PREFLIGHT:'disabled'}, false, false],
+  [production, {...combined, LEGACY_PAYMENT_RECORDING:'disabled'}, false, false]
  ]) {
   const response = onRequestGet({env, request});
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
-  assert.equal(await response.text(), `window.RTK_LEGACY_PAYMENT_ADMIN_UI_ENABLED = ${enabled};`);
+  assert.equal(
+   await response.text(),
+   `window.RTK_LEGACY_PAYMENT_ADMIN_UI_ENABLED = ${enabled};\n` +
+   `window.RTK_LEGACY_PAYMENT_COMPLETION_ENABLED = ${completionEnabled};`
+  );
  }
+});
+
+
+test('Admin explicitly passes the combined completion feature flag',()=>{
+ assert.match(html,/combinedCompletionEnabled:\s*window\.RTK_LEGACY_PAYMENT_COMPLETION_ENABLED === true/);
+ assert.match(html,/legacy-payment-admin-mount\.mjs\?v=atomic-completion-20261201/);
 });

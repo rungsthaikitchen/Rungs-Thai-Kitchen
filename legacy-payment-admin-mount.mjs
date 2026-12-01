@@ -1,4 +1,4 @@
-import {createLegacyPaymentDialog} from './legacy-payment-admin-dialog.mjs?v=complete-order-20261126';
+import {createLegacyPaymentDialog} from './legacy-payment-admin-dialog.mjs?v=atomic-completion-20261201';
 
 /**
  * Explicit opt-in integration point for the existing Admin order row.
@@ -6,7 +6,7 @@ import {createLegacyPaymentDialog} from './legacy-payment-admin-dialog.mjs?v=com
  * No global listeners, automatic activation or production Admin injection.
  */
 export async function mountLegacyPaymentControl({
- document,fetch,crypto,order,container,onRecorded,onComplete,deferPreflight=false
+ document,fetch,crypto,order,container,onRecorded,onComplete,deferPreflight=false,combinedCompletionEnabled=false
 }){
  if(!container||!order?.id)throw Error('Order and mount container required');
  const button=document.createElement('button');
@@ -59,8 +59,14 @@ export async function mountLegacyPaymentControl({
   if(!eligible&&!await preflight()){button.disabled=false;return;}
   // Reopen a submitted attempt with its original key, never generate another.
   if(dialog){dialog.open();return;}
+  const completable=['accepted','confirmed','customer_accepted_time']
+   .includes(verifiedOrder.status);
+  const combinedCompletion=combinedCompletionEnabled===true&&
+   order.is_test===false&&completable;
+
   dialog=createLegacyPaymentDialog({document,fetch,crypto,order:verifiedOrder,
-   onComplete:!order.is_test&&['accepted','confirmed','customer_accepted_time'].includes(verifiedOrder.status)
+   combinedCompletion,
+   onComplete:combinedCompletionEnabled!==true&&!order.is_test&&completable
     ? onComplete : undefined,
    onRecorded:async result=>{
     eligible=false;button.disabled=true;

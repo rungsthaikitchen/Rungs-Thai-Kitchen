@@ -79,3 +79,87 @@ test('ignores browser-supplied staff actor and forwards only signed identity',as
  assert.equal(forwarded.headers['x-rtk-review-actor'],identity);
  assert.equal(JSON.parse(forwarded.body).staffActor,undefined);
 });
+
+
+test('combined completion is disabled by default',async()=>{
+ let called=false;
+ const handler=createHandler({
+  validate,
+  fetch:async()=>{called=true;throw Error('unexpected')}
+ });
+ const response=await handler(makeContext({
+  action:'record_and_complete',
+  orderId:'00000000-0000-4000-8000-000000000001'
+ }));
+ assert.equal(response.status,409);
+ assert.equal(
+  (await response.json()).reason,
+  'COMBINED_COMPLETION_NOT_ENABLED'
+ );
+ assert.equal(called,false);
+});
+
+test('forwards enabled combined completion with trusted identity',async()=>{
+ let forwarded;
+ const handler=createHandler({
+  validate,
+  fetch:async(_url,init)=>{
+   forwarded=init;
+   return Response.json({
+    success:true,
+    committed:true,
+    completed:true,
+    loyaltySettled:true,
+    loyaltyHeld:false
+   });
+  }
+ });
+ const response=await handler(makeContext({
+  action:'record_and_complete',
+  orderId:'00000000-0000-4000-8000-000000000001',
+  staffActor:'intruder@example.invalid'
+ },{
+  env:{LEGACY_PAYMENT_COMPLETION:'enabled'}
+ }));
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).completed,true);
+ assert.equal(JSON.parse(forwarded.body).action,'record_and_complete');
+ assert.equal(JSON.parse(forwarded.body).staffActor,undefined);
+ assert.equal(forwarded.headers['x-rtk-review-actor'],identity);
+ assert.equal(response.headers.get('Cache-Control'),'no-store');
+});
+
+test('combined completion still requires payment recording',async()=>{
+ let called=false;
+ const handler=createHandler({
+  validate,
+  fetch:async()=>{called=true;throw Error('unexpected')}
+ });
+ const response=await handler(makeContext({
+  action:'record_and_complete',
+  orderId:'00000000-0000-4000-8000-000000000001'
+ },{
+  env:{
+   LEGACY_PAYMENT_COMPLETION:'enabled',
+   LEGACY_PAYMENT_RECORDING:'disabled'
+  }
+ }));
+ assert.equal(response.status,503);
+ assert.equal(called,false);
+});
+
+test('payment only remains available with completion enabled',async()=>{
+ let forwarded;
+ const handler=createHandler({
+  validate,
+  fetch:async(_url,init)=>{
+   forwarded=JSON.parse(init.body);
+   return Response.json({success:true});
+  }
+ });
+ const response=await handler(makeContext(undefined,{
+  env:{LEGACY_PAYMENT_COMPLETION:'enabled'}
+ }));
+ assert.equal(response.status,200);
+ assert.equal(forwarded.action,'record');
+});
