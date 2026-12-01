@@ -1,0 +1,96 @@
+name: LEGACY atomic payment completion integration
+
+on:
+  push:
+    branches:
+      - feature/legacy-payment-completion-ui-2026-11-30
+  pull_request:
+    paths:
+      - 'legacy-payment-*.mjs'
+      - 'functions/admin-api/legacy-payment-*.js'
+      - 'tests/legacy-payment-*.mjs'
+      - 'tests/legacy-completion-flask-postgres-fixture.py'
+      - '.github/workflows/legacy-payment-completion-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  combined-payment-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: legacy_test
+          POSTGRES_PASSWORD: legacy_test_password
+          POSTGRES_DB: legacy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U legacy_test -d legacy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      LEGACY_TEST_POSTGRES_DSN: postgresql://legacy_test:legacy_test_password@localhost:5432/legacy_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout transactional payment backend
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.LEGACY_BACKEND_READ_TOKEN }}
+          persist-credentials: false
+          repository: rungsthaikitchen/order-backend
+          ref: feature/legacy-payment-completion-2026-11-29
+          path: backend
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install isolated fixture dependencies
+        run: |
+          python -m pip install flask==3.1.1 requests==2.32.4 psycopg2-binary==2.9.10
+
+      - name: Record backend revision
+        run: git -C backend rev-parse HEAD
+
+      - name: Run combined payment cross-service contract
+        run: |
+          python tests/legacy-completion-flask-postgres-fixture.py > /tmp/legacy-completion.log 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+
+          ready=false
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18767/fixture-health; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" != "true" ]; then
+            cat /tmp/legacy-completion.log
+            exit 1
+          fi
+
+          node --experimental-default-type=module --test tests/legacy-payment-completion-cross-service.test.mjs
+
+      - name: Display fixture logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/legacy-completion.log ]; then
+            cat /tmp/legacy-completion.log
+          fi
