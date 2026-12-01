@@ -54,7 +54,8 @@ test('production UI requires both Pages flags and stays off on preview hosts', a
   assert.equal(
    await response.text(),
    `window.RTK_LEGACY_PAYMENT_ADMIN_UI_ENABLED = ${enabled};\n` +
-   `window.RTK_LEGACY_PAYMENT_COMPLETION_ENABLED = ${completionEnabled};`
+   `window.RTK_LEGACY_PAYMENT_COMPLETION_ENABLED = ${completionEnabled};\n` +
+   `window.RTK_LEGACY_PAYMENT_COMPLETION_TEST_ORDER = null;`
   );
  }
 });
@@ -62,5 +63,25 @@ test('production UI requires both Pages flags and stays off on preview hosts', a
 
 test('Admin explicitly passes the combined completion feature flag',()=>{
  assert.match(html,/combinedCompletionEnabled:\s*window\.RTK_LEGACY_PAYMENT_COMPLETION_ENABLED === true/);
- assert.match(html,/legacy-payment-admin-mount\.mjs\?v=atomic-completion-20261201/);
+ assert.match(html,/legacy-payment-admin-mount\.mjs\?v=scoped-completion-rehearsal/);
+});
+
+test('fixture configuration is scoped to the exact order and production host', async () => {
+ const source = readFileSync(new URL('../functions/admin-api/legacy-payment-ui-config.js', import.meta.url));
+ const {onRequestGet} = await import('data:text/javascript;base64,' + source.toString('base64'));
+ const fixture = 'c702f36b-83a5-44bd-a32b-9583cc800001';
+ const flags = {LEGACY_PAYMENT_PREFLIGHT:'enabled', LEGACY_PAYMENT_RECORDING:'enabled'};
+ for (const [host, id, expected] of [
+  ['www.rungsthaikitchen.co.uk', fixture, fixture],
+  ['www.rungsthaikitchen.co.uk', 'other-order', null],
+  ['preview.pages.dev', fixture, null]
+ ]) {
+  const response = onRequestGet({
+   env: {...flags, LEGACY_PAYMENT_COMPLETION_TEST_ORDER:id},
+   request: {url:'https://' + host + '/admin-api/legacy-payment-ui-config'}
+  });
+  const config = await response.text();
+  assert.ok(config.includes('RTK_LEGACY_PAYMENT_COMPLETION_ENABLED = false;'));
+  assert.ok(config.includes('RTK_LEGACY_PAYMENT_COMPLETION_TEST_ORDER = ' + JSON.stringify(expected) + ';'));
+ }
 });
