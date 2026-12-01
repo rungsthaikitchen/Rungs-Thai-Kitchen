@@ -28,7 +28,10 @@ export function createHandler({validate=cloudflareAccessPlugin,fetch=globalThis.
        !['record','record_and_complete'].includes(payload.action)||
        typeof payload.orderId!=='string')return json({error:'Payment recording payload required'},400);
 
-    if(payload.action==='record_and_complete'&&
+    const rehearsal=['rungsthaikitchen.co.uk','www.rungsthaikitchen.co.uk'].includes(host)&&
+      payload.orderId==='c702f36b-83a5-44bd-a32b-9583cc800001'&&
+      env.LEGACY_PAYMENT_COMPLETION_TEST_ORDER===payload.orderId;
+    if(payload.action==='record_and_complete'&&!rehearsal&&
        env.LEGACY_PAYMENT_COMPLETION!=='enabled')
      return json({
       success:false,
