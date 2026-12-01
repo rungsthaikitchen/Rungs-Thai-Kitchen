@@ -119,3 +119,85 @@ test('Admin defers the preflight to the first payment click and blocks concurren
  assert.equal(requests,2);
  assert.equal(ui.document.body.children.at(-1).open,true);
 });
+
+
+async function completionFixture({
+ enabled=true,isTest=false,status='accepted',
+ snapshotStatus='accepted'
+}={}){
+ const ui=fixture(async()=>Response.json({
+  success:true,committed:false,paymentEvidenceChecked:true,
+  orderId:ui.order.id,total:'32.50',paid:false,
+  payment:null,methodUnknown:false,status
+ }));
+
+ ui.order.is_test=isTest;
+ ui.order.status=snapshotStatus;
+
+ const result=await mountLegacyPaymentControl({
+  ...ui,
+  combinedCompletionEnabled:enabled,
+  onComplete:async()=>{}
+ });
+
+ await result.button.handlers.click();
+
+ const form=ui.document.body.children.at(-1).children[0];
+ const buttons=form.children.filter(
+  n=>n.tag==='button'&&n.type==='submit'
+ );
+ const checkbox=form.children.flatMap(
+  n=>n.children||[]
+ ).find(n=>n.name==='completeOrder');
+
+ return {buttons,checkbox};
+}
+
+test('combined completion is offered for eligible verified statuses',async()=>{
+ for(const status of [
+  'accepted','confirmed','customer_accepted_time'
+ ]){
+  const {buttons,checkbox}=await completionFixture({status});
+  assert.equal(buttons.length,2,status);
+  assert.equal(buttons[0].textContent,'Record payment & complete order');
+  assert.equal(buttons[1].textContent,'Record payment only');
+  assert.equal(checkbox,undefined);
+ }
+});
+
+test('combined completion is not offered for ineligible statuses',async()=>{
+ for(const status of [
+  'pending','proposed','completed','cancelled',
+  'declined','customer_declined_time',null
+ ]){
+  const {buttons,checkbox}=await completionFixture({status});
+  assert.equal(buttons.length,1,String(status));
+  assert.equal(checkbox,undefined);
+ }
+});
+
+test('combined completion is not offered for test orders',async()=>{
+ const {buttons,checkbox}=await completionFixture({isTest:true});
+ assert.equal(buttons.length,1);
+ assert.equal(checkbox,undefined);
+});
+
+test('combined completion requires an explicit non-test order',async()=>{
+ const {buttons,checkbox}=await completionFixture({isTest:null});
+ assert.equal(buttons.length,1);
+ assert.equal(checkbox,undefined);
+});
+
+test('verified status takes precedence over the Admin snapshot',async()=>{
+ const {buttons}=await completionFixture({
+  snapshotStatus:'accepted',status:'completed'
+ });
+ assert.equal(buttons.length,1);
+});
+
+test('disabled combined feature preserves the existing checkbox',async()=>{
+ const {buttons,checkbox}=await completionFixture({enabled:false});
+ assert.equal(buttons.length,1);
+ assert.ok(checkbox);
+ assert.equal(checkbox.type,'checkbox');
+});
