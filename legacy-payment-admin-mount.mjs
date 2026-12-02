@@ -6,7 +6,7 @@ import {createLegacyPaymentDialog} from './legacy-payment-admin-dialog.mjs?v=ato
  * No global listeners, automatic activation or production Admin injection.
  */
 export async function mountLegacyPaymentControl({
- document,fetch,crypto,order,container,onRecorded,onComplete,deferPreflight=false,combinedCompletionEnabled=false
+ document,fetch,crypto,order,container,onRecorded,onComplete,deferPreflight=false,combinedCompletionEnabled=false,rehearsalOrderId=null
 }){
  if(!container||!order?.id)throw Error('Order and mount container required');
  const button=document.createElement('button');
@@ -62,7 +62,8 @@ export async function mountLegacyPaymentControl({
   const completable=['accepted','confirmed','customer_accepted_time']
    .includes(verifiedOrder.status);
   const combinedCompletion=combinedCompletionEnabled===true&&
-   order.is_test===false&&completable;
+   order.is_test===false&&completable ||
+   order.is_test===true&&order.id===rehearsalOrderId&&completable;
 
   dialog=createLegacyPaymentDialog({document,fetch,crypto,order:verifiedOrder,
    combinedCompletion,

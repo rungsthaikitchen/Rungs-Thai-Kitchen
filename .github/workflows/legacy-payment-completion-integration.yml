@@ -52,7 +52,7 @@ jobs:
           token: ${{ secrets.LEGACY_BACKEND_READ_TOKEN }}
           persist-credentials: false
           repository: rungsthaikitchen/order-backend
-          ref: 5658ae70323301c6842959464b9ff9109a590f1f
+          ref: 24d579a71fc4663aacee073b8591541f2f9cdbbb
           path: backend
 
       - uses: actions/setup-python@v5
