@@ -5,7 +5,7 @@
 <script src="/admin-api/legacy-payment-ui-config"></script>
 <script defer src="/master-wok-basket-review-client.js"></script>
 <script defer src="/master-wok-basket-review-admin.js"></script>
-<script src="/master-wok-admin-client.js"></script>
+<script src="/master-wok-admin-client.js?v=legacy-completion-20261202"></script>
 <script defer src="/master-wok-payments-admin.js?v=payment-refresh-20261113"></script>
 <script defer src="/master-wok-holding-admin.js?v=holding-advisory-20261118"></script>
 <script defer src="/master-wok-amendments-admin.js?v=legacy-multi-dish-amendment"></script>
@@ -2823,7 +2823,40 @@ if (allergenBtn) {
 
 async function updateOrderStatus(orderId, newStatus) {
   try {
-    if (await window.MasterWokAdminClient.updateStatus(orderId, newStatus)) return;
+    const handled = await window.MasterWokAdminClient.updateStatus(
+      orderId,
+      newStatus,
+      (result) => {
+        const loyalty = result.loyalty_settlement;
+
+        if (
+          result.loyalty_settlement_status !== 200 ||
+          loyalty?.ok !== true
+        ) {
+          alert(
+            'Order completed. Loyalty settlement requires retry.'
+          );
+          return;
+        }
+
+        if (loyalty.loyalty_held === true &&
+            loyalty.loyalty_settled !== true) {
+          alert(
+            'Order completed. Loyalty held for customer identity review.'
+          );
+          return;
+        }
+
+        if (loyalty.loyalty_settled !== true ||
+            loyalty.loyalty_held === true) {
+          alert(
+            'Order completed. Loyalty settlement could not be verified.'
+          );
+        }
+      }
+    );
+
+    if (handled) return;
     const { error } = await sb
       .from('orders')
       .update({ status: newStatus })
