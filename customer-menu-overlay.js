@@ -94,6 +94,10 @@ document.addEventListener('keydown', (e) => {
 }
 
 function bindLate(){
+  // Homepage order shortcut uses the same overlay and focus restoration.
+  document.getElementById?.('hero-order-now')?.addEventListener('click', event => {
+    openMenuOverlay(event.currentTarget);
+  });
 	  if (context.menuLink) {
 		context.menuLink.addEventListener('click', (e) => {
 		  e.preventDefault();

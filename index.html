@@ -1094,7 +1094,7 @@ footer {
 
 		/* Add breathing space below the header */
 		.site-header {
-		  margin-bottom: 200px !important; /* adjust this value as needed */
+		  margin-bottom: 20px !important; /* compact gap below navigation */
 		}
 
 		/* Glass look for major cards */
@@ -2557,6 +2557,225 @@ body.overlay-open {
     #checkout-form .checkout-step .row-2 { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
+
+<style>
+  .rtk-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: stretch;
+    max-width: 1200px;
+    margin: 0 auto 26px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #121936;
+    color: #fff;
+    box-shadow: 0 12px 32px rgba(10,15,35,.24);
+  }
+  .rtk-hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(24px, 4vw, 48px);
+    gap: 20px;
+  }
+  #rtk-hero-title {
+    max-width: 12ch;
+    margin: 0;
+    font-size: clamp(2rem, 3.65vw, 3.4rem);
+    line-height: 1.08;
+    letter-spacing: -.025em;
+    color: #fff;
+    font-weight: 800;
+  }
+  .rtk-hero-copy p {
+    max-width: 36ch;
+    margin: 0;
+    color: #e5e9f4;
+    font-size: 1.02rem;
+    line-height: 1.55;
+  }
+  #hero-order-now {
+    min-height: 48px;
+    padding: 12px 20px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border: 1px solid #fff;
+    border-radius: 10px;
+  }
+  #hero-order-now:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .rtk-hero-media {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    gap: 3px;
+    min-width: 0;
+    min-height: 360px;
+    background: #080b13;
+  }
+  .rtk-hero-media img, .rtk-hero-media video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    object-fit: cover;
+    object-position: center;
+  }
+  @media (max-width: 800px) {
+    .rtk-hero { grid-template-columns: minmax(0, 1fr); }
+    .rtk-hero-media { min-height: 260px; max-height: 360px; height: 46vw; }
+    #rtk-hero-title { max-width: 18ch; }
+  }
+  @media (max-width: 640px) {
+    .rtk-hero { border-radius: 16px; margin: 0 auto 18px; }
+    .rtk-hero-copy { padding: 24px 20px; gap: 14px; }
+    #rtk-hero-title { font-size: clamp(1.9rem, 8vw, 2.65rem); }
+    #hero-order-now { width: 100%; }
+    .rtk-hero-media { display: block; min-height: 0; height: clamp(220px, 60vw, 330px); }
+    .rtk-hero-media .rtk-hero-side { display: none; }
+  }
+</style>
+
+<style>
+  /* Warm colour scheme from the earlier homepage refactor. */
+  :root {
+    --rtk-ink: #5f3820;
+    --rtk-border: #ead8cc;
+    --rtk-surface: #fffaf6;
+    --rtk-order: linear-gradient(135deg, #b73813, #a94b00);
+    --rtk-checkout: linear-gradient(135deg, #1b5e20, #2e7d32);
+  }
+  body { background: linear-gradient(180deg, #fff8f2 0%, #fbeee8 100%); }
+  .bg-parallax { display: none !important; }
+  .site-header {
+    top: 0;
+    background: #fffaf6;
+    border-bottom: 1px solid var(--rtk-border);
+  }
+  .main-nav a { color: var(--rtk-ink); }
+  .main-nav a:hover { color: #8b1e16; background: #fff4f1; }
+  .main-nav #menu-link {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    color: #fff;
+    border-radius: 999px;
+  }
+  .rtk-hero { background: #242424; }
+  .rtk-hero-copy p { color: #fff8f2; }
+  #hero-order-now,
+  #menu-list .menu-card-bottom .btn-accent,
+  #modal-add {
+    background: var(--rtk-order);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(183,56,19,.22);
+  }
+  #open-checkout, #menu-checkout-btn, #checkout-submit {
+    background: var(--rtk-checkout) !important;
+    color: #fff !important;
+    box-shadow: 0 6px 16px rgba(46,125,50,.22) !important;
+  }
+  #menu-fab {
+    background: var(--rtk-order) !important;
+    color: #fff !important;
+  }
+  #menu-fab:not(.hidden) { opacity: 1; }
+  body.menu-open #menu-fab { opacity: 0; }
+  #about, #our-food, #allergens, #order-panel, #location-card, .payment-card {
+    background: rgba(255,250,246,.96);
+    border: 1px solid var(--rtk-border);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(95,56,32,.08);
+  }
+  #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact {
+    margin-top: 28px !important;
+    margin-bottom: 0 !important;
+  }
+  #about h3, #our-food h3, #allergens h3, #order-panel h3, #location-card h3, .payment-title {
+    color: var(--rtk-ink);
+  }
+  #menu-category-nav { background: var(--rtk-surface); }
+  #menu-category-nav a { color: var(--rtk-ink); border-color: var(--rtk-border); }
+  #menu-category-nav a:hover { background: #fff1e6; }
+  #menu-list .popup-category-title, #menu-list .menu-card-bottom .price,
+  #menu-basket summary, #checkout-title, .checkout-step h3,
+  #checkout-modal .checkout-footer .totals { color: var(--rtk-ink); }
+  #menu-list .menu-item-card, #menu-basket, .checkout-step, #checkout-modal .checkout-footer {
+    border-color: var(--rtk-border);
+  }
+  #checkout-modal .modal, .checkout-header { background: var(--rtk-surface); }
+  #checkout-form .checkout-type-options label { color: var(--rtk-ink); border-color: var(--rtk-border); }
+  #checkout-form .checkout-type-options label:has(input:checked) { background: #fff1e6; border-color: #a94b00; }
+  #checkout-form .checkout-type-options input { accent-color: #a94b00; }
+  footer#contact { background: linear-gradient(180deg, #2b2b2b, #242424) !important; color: #fff; border-radius: 22px; }
+  footer#contact .footer-inner { background: rgba(255,248,242,.08) !important; }
+  footer#contact h4 { color: #fff; }
+  footer#contact .muted { color: #eee6de; }
+  footer#contact a { color: #ffb74d; }
+  @media (max-width: 640px) {
+    .site-header { margin-bottom: 12px !important; }
+    #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact { margin-top: 18px !important; }
+  }
+</style>
+
+<style>
+  /* Compact header from the original refactor, using the original logo asset. */
+  .site-header.wrap {
+    padding: 12px 20px !important;
+    border-radius: 22px;
+  }
+  .header-inner.centered.rtk-header-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px !important;
+    text-align: left;
+  }
+  .rtk-logo-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    line-height: 0;
+  }
+  .rtk-header-logo {
+    height: 88px !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    object-fit: contain;
+  }
+  .main-nav.rtk-main-nav { margin: 0 !important; min-width: 0; }
+  .rtk-main-nav ul {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+  }
+  .rtk-main-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    color: #252525;
+    font-weight: 800;
+    font-size: 1rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .site-header.wrap { padding: 8px 12px !important; border-radius: 16px; }
+    .header-inner.centered.rtk-header-inner { gap: 8px !important; }
+    .rtk-header-logo { height: 78px !important; }
+    .rtk-main-nav ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px 4px;
+    }
+    .rtk-main-nav li { min-width: 0; }
+    .rtk-main-nav a { display: flex; padding: 0 4px; font-size: .84rem; min-height: 40px; }
+  }
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -2596,14 +2815,17 @@ body.overlay-open {
 
 <!-- Header -->
 <header class="site-header xmas wrap">
-  <div class="header-inner centered">
-    <div class="brand-block" style="margin-top: 1px">
-      <img src="images/logotransparent2.png?v=3"
+  <div class="header-inner centered rtk-header-inner">
+
+    <a href="./"
+       class="rtk-logo-link"
+       aria-label="Rung's Thai Kitchen home">
+      <img src="images/hero.png"
            alt="Rung's Thai Kitchen Logo"
-           class="brand-logo">
-      <div class="brand-title">Authentic Thai Takeaway</div>
-    </div>
-		<!--<div class="header-banner" id="headerBanner" aria-live="polite">
+           class="brand-logo rtk-header-logo" width="367" height="454">
+    </a>
+
+<!--<div class="header-banner" id="headerBanner" aria-live="polite">
 		  <div class="banner-slide is-active">
 			<strong>As promised, we will be re-opening on Weds 21st Jan at 17:00, refreshed and ready to serve!</strong>
 		  </div>
@@ -2617,21 +2839,17 @@ body.overlay-open {
 
   </a>
 </div>-->
-
-		</div>
-
-
-    <nav class="main-nav">
+    <nav class="main-nav rtk-main-nav" aria-label="Main navigation">
       <ul>
         <li><a href="#about">About</a></li>
         <li><a href="#our-food">Our Food</a></li>
         <li><a href="#allergens">Allergens</a></li>
-        <!-- IMPORTANT: id="menu-link" for the popup JS -->
         <li><a href="#menu" id="menu-link">Menu</a></li>
-		<li><a href="#payments">Payments</a></li>
+        <li><a href="#payments">Payments</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
     </nav>
+
   </div>
 </header>
 
@@ -2675,6 +2893,33 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 
 
     <main>
+      <section class="rtk-hero" aria-labelledby="rtk-hero-title">
+        <div class="rtk-hero-copy">
+          <h1 id="rtk-hero-title">Authentic Thai takeaway in Morley</h1>
+          <p>Freshly cooked to order by Chef Rung, with bold Thai flavours and proper home-kitchen heart.</p>
+          <button id="hero-order-now" class="btn btn-accent" type="button">View Menu &amp; Place Order</button>
+        </div>
+        <div class="rtk-hero-media">
+          <img class="rtk-hero-side" src="images/hero/fresh.png" alt="Fresh Thai ingredients" loading="lazy">
+          <video id="rtk-hero-video" controls muted loop playsinline preload="none"
+                 poster="images/padthai.jpg" aria-label="Chef Rung cooking fresh Thai food"
+                 data-desktop-src="Videos/stirfry-hero.mp4"
+                 data-mobile-src="Videos/stirfry-hero-mobile.mp4"></video>
+          <img class="rtk-hero-side" src="images/hero/yum-beef.png" alt="Thai beef salad" loading="lazy">
+        </div>
+      </section>
+      <script>
+      (() => {
+        const video = document.getElementById('rtk-hero-video');
+        const mobile = window.matchMedia('(max-width: 640px)');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        video.src = mobile.matches ? video.dataset.mobileSrc : video.dataset.desktopSrc;
+        if (!reducedMotion.matches && !navigator.connection?.saveData) {
+          video.play().catch(() => {});
+        }
+      })();
+      </script>
+
       <!-- Left column -->
       <section>
         <!-- About -->
@@ -3384,7 +3629,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 <script src="/customer-customisation-selectors.js?v=customisation-selectors-20261124"></script>
 <script src="/customer-customisation-dialog.js?v=customisation-escape-20261128"></script>
 <script src="/customer-order-success-compat.js?v=order-success-compat-20261125"></script>
-<script src="/customer-menu-overlay.js?v=customisation-escape-20261128"></script>
+<script src="/customer-menu-overlay.js?v=hero-order-20261204"></script>
 <script src="/customer-page-controls.js?v=page-controls-20261125"></script>
 <script src="/customer-delivery-quotes.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>

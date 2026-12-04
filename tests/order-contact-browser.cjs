@@ -94,6 +94,28 @@ const server=http.createServer(async(req,res)=>{
   const pageCheckout = page.locator('#open-checkout');
   const menuLink = page.locator('#menu-link');
 
+  const hero = page.getByRole('button', {name: 'View Menu & Place Order', exact: true});
+  assert.ok(await page.getByRole('heading', {name: 'Authentic Thai takeaway in Morley'}).isVisible());
+  assert.ok(await hero.isVisible());
+  assert.equal(await page.locator('.site-header img').getAttribute('src'), 'images/hero.png');
+  const headerLayout = await page.evaluate(() => {
+   const logo = document.querySelector('.rtk-logo-link').getBoundingClientRect();
+   const nav = document.querySelector('.rtk-main-nav').getBoundingClientRect();
+   const header = document.querySelector('.site-header').getBoundingClientRect();
+   return {sideBySide: logo.right <= nav.left, height: header.height};
+  });
+  assert.ok(headerLayout.sideBySide, 'Header logo should sit to the left of navigation');
+  assert.ok(headerLayout.height <= 165, 'Mobile header is too tall: ' + headerLayout.height);
+  const headerGap = await page.evaluate(() => document.querySelector('.rtk-hero').getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom);
+  assert.ok(headerGap >= 0 && headerGap <= 36, 'Unexpected header-to-hero gap: ' + headerGap);
+  assert.equal(await page.locator('#rtk-hero-video').getAttribute('src'), 'Videos/stirfry-hero-mobile.mp4');
+  await hero.press('Enter');
+  await page.locator('#menu-overlay').waitFor({state: 'visible'});
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'menu-overlay-close');
+  await page.keyboard.press('Escape');
+  await page.locator('#menu-overlay').waitFor({state: 'hidden'});
+  assert.ok(await hero.evaluate(button => button === document.activeElement));
+
   await menuLink.press('Enter');
   const menu = page.locator('#menu-overlay');
   await menu.waitFor({state: 'visible'});
