@@ -71,7 +71,7 @@ const server=http.createServer(async(req,res)=>{
     return (...args)=>{if(key==='eq')matchColumn=args[0];if(['insert','update','upsert','delete'].includes(key)){action=key;window.__sbWrites.push({table,action});}return proxy;};
    }});return proxy;
   };
-  window.supabase={createClient:()=>({from:query,rpc:async (name,payload)=>{
+  window.supabase={createClient:()=>({from:query,functions:{invoke:async(name)=>name==='geocode-address'?{data:{ok:true,customer_lat:53.7445,customer_lng:-1.5766},error:null}:{data:null,error:null}},rpc:async (name,payload)=>{
    if(name!=='submit_legacy_order_with_contact')return {data:{assigned:123},error:null};
    const response=await fetch('/fixture-contact',{method:'POST',body:JSON.stringify(payload)});
    return response.json();
@@ -161,6 +161,10 @@ const server=http.createServer(async(req,res)=>{
   await trigger.waitFor({state: 'visible', timeout: 10000});
   await trigger.press('Enter');
   await checkout.waitFor({state: 'visible', timeout: 10000});
+  for (const title of ['Collection or delivery', 'Your details', 'Choose a date and time', 'Order notes and updates', 'Price breakdown']) {
+   assert.ok(await checkout.getByRole('heading', {name: title, exact: true}).isVisible(), title);
+  }
+  assert.equal(await checkout.locator('#checkout-total').textContent(), '£9.00');
   assert.ok(await checkoutClose.evaluate(button => button === document.activeElement),
    'Checkout should focus Close when it opens');
   await checkout.getByRole('button', {name: 'Cancel', exact: true}).press('Enter');
@@ -169,6 +173,19 @@ const server=http.createServer(async(req,res)=>{
    'Cancelling checkout should restore focus to the entry point');
   await pageCheckout.press('Enter');
   await checkout.waitFor({state: 'visible', timeout: 10000});
+  const delivery = checkout.locator('#order-type-delivery');
+  const collection = checkout.locator('#order-type-collection');
+  const address = checkout.locator('#cust-address');
+  const note = checkout.locator('#delivery-note');
+  await delivery.check();
+  await page.waitForFunction(() => document.getElementById('delivery-note').textContent.includes('Enter your full delivery address'));
+  assert.equal(await note.getAttribute('class'), 'muted small');
+  assert.ok(await checkout.locator('#checkout-submit').isDisabled());
+  await address.fill('30 Topcliffe Mews, Morley, LS27 8UL');
+  await page.waitForFunction(() => document.getElementById('delivery-note').textContent.includes('Delivery £'));
+  assert.ok(await checkout.locator('#checkout-submit').isEnabled());
+  await collection.check();
+  await address.fill('');
   await page.locator('#cust-name').fill(name);
   await page.locator('#cust-email').fill(process.env.MW_BROWSER_EMAIL||'browser@example.invalid');
   await page.locator('#cust-phone').fill(phone);

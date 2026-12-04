@@ -2480,6 +2480,83 @@ body.overlay-open {
     #menu-basket-items { max-height: 48vh; }
   }
 </style>
+
+<style>
+  #checkout-modal .modal {
+    padding: 16px;
+    background: #f7f8fb;
+    border-radius: 18px;
+    scroll-padding: 76px 0 142px;
+  }
+  .checkout-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #f7f8fb;
+    padding: 4px 0 12px;
+  }
+  #checkout-title { margin: 0; font-size: 1.4rem; color: #16205b; font-weight: 800; }
+  #checkout-close { min-height: 44px; }
+  #checkout-form { gap: 14px; }
+  .checkout-step {
+    min-width: 0;
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e1e4eb;
+    border-radius: 14px;
+  }
+  .checkout-step h3 { margin: 0; color: #16205b; font-size: 1.05rem; line-height: 1.25; }
+  #checkout-form .checkout-step .field { min-width: 0; margin: 0; }
+  #checkout-form .checkout-step .input { min-height: 44px; max-width: 100%; }
+  #checkout-form .checkout-step .row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .checkout-type-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #checkout-form .checkout-type-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #d5d9e4;
+    cursor: pointer;
+    font-weight: 700;
+    color: #16205b;
+  }
+  #checkout-form .checkout-type-options label:has(input:checked) {
+    background: #eef0f8;
+    border-color: #16205b;
+  }
+  #checkout-form .checkout-type-options input { accent-color: #16205b; }
+  #checkout-form #checkout-order-summary { margin: 0; }
+  #checkout-form .checkout-step .totals { margin-top: 0; }
+  #checkout-modal .checkout-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: #fff;
+    border: 1px solid #d9dce6;
+    border-radius: 14px;
+    box-shadow: 0 -4px 18px rgba(22,32,91,.09);
+    padding: 12px;
+  }
+  #checkout-modal .checkout-footer .totals { margin: 0 0 10px; color: #16205b; }
+  #checkout-modal #checkout-total { font-size: 1.25rem; }
+  .checkout-footer-buttons { display: flex; gap: 8px; }
+  .checkout-footer-buttons button { min-height: 44px; }
+  #checkout-submit { flex: 1; }
+  #checkout-msg:empty { display: none; }
+  @media (max-width: 520px) {
+    #checkout-modal .modal { padding: 12px; }
+    .checkout-step { padding: 12px; }
+    #checkout-form .checkout-step .row-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -2907,18 +2984,39 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
   <div id="checkout-opening-status" role="status" aria-live="polite" hidden style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:12005;padding:14px 22px;border-radius:12px;background:#18222c;color:white;box-shadow:0 4px 20px #0005">Opening checkout…</div>
   <div id="checkout-modal" class="modal-backdrop" style="display:none" aria-modal="true" role="dialog" aria-labelledby="checkout-title">
     <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="checkout-header">
         <div>
-          <h2 id="checkout-title" style="margin:0;font-size:inherit;font-weight:800">Checkout</h2>
-          <div class="muted small" style="margin-top:4px">We’ll save with your order.</div>
+          <h2 id="checkout-title">Checkout</h2>
         </div>
         <button id="checkout-close" class="btn btn-ghost">Close</button>
       </div>
+<form id="checkout-form" class="form-grid">
+        <section class="checkout-step">
+          <h3>Collection or delivery</h3>
+        <div class="field">
+          <span class="checkout-field-label">Order type</span>
+          <div class="checkout-type-options" role="group" aria-label="Order type">
+            <label><input type="radio" name="order-type" id="order-type-collection" value="collection" checked> Collection</label>
+            <label id="delivery-order-option"><input type="radio" name="order-type" id="order-type-delivery" value="delivery"> Delivery</label>
+          </div>
+
+        </div>
+		
+        <div class="field">
+          <label for="cust-address">Address (flat/house number, street name & post code please)<span id="addr-required-hint" class="muted small">(required for delivery)</span></label>
+          <input id="cust-address" name="address" type="text" autocomplete="street-address"
+                 inputmode="text" class="input auto-fit" placeholder="House no., street, town, postcode">
+        </div>
+          <div id="delivery-note" role="status" aria-live="polite" class="muted small" style="margin-top:4px;display:none">
+            Enter your full delivery address to check availability and delivery charge.
+          </div>
 				<div id="checkout-order-summary" class="checkout-order-summary"></div>
 
       <div id="late-collection-checkout" role="status" style="display:none;margin-top:10px;padding:10px;background:#fff4df;color:#55330a">For Friday 6 November, choose collection for slots from 7:30pm.</div>
       <div id="collection-only-checkout" role="status" style="display:none;margin-top:10px;padding:10px;border-radius:8px;background:#fff4df;color:#55330a"><strong>🎧 Collection only on Saturday 31 October.</strong> Please choose your collection time.</div>
-<form id="checkout-form" class="form-grid">
+        </section>
+        <section class="checkout-step">
+          <h3>Your details</h3>
         <div class="field">
           <label for="cust-name">Full name</label>
           <input id="cust-name" name="name" type="text" autocomplete="name" required class="input auto-fit" required>
@@ -2935,43 +3033,9 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
           </div>
         </div>
 
-        <div class="field">
-          <label for="cust-address">Address (flat/house number, street name & post code please)<span id="addr-required-hint" class="muted small">(required for delivery)</span></label>
-          <input id="cust-address" name="address" type="text" autocomplete="street-address"
-                 inputmode="text" class="input auto-fit" placeholder="House no., street, town, postcode">
-        </div>
-		
-
-        <div class="field">
-          <label>Order type</label>
-          <div style="display:flex;gap:12px;align-items:center">
-            <label><input type="radio" name="order-type" id="order-type-collection" value="collection" checked> Collection</label>
-            <label id="delivery-order-option"><input type="radio" name="order-type" id="order-type-delivery" value="delivery"> Delivery</label>
-          </div>
-          <div id="delivery-note" class="muted small" style="margin-top:4px;display:none">
-            Delivery is £3 for orders under £20, free for £20 and above.
-          </div>
-        </div>
-		
-		<!--Discount Code-->
-		<div class="discount-code-box">
-  <label for="discount-code-input">Discount code</label>
-
-  <div class="discount-code-row">
-    <input
-      id="discount-code-input"
-      type="text"
-      placeholder="Enter discount code"
-      autocomplete="off"
-    >
-    <button type="button" id="apply-discount-code-btn">
-      Apply
-    </button>
-  </div>
-
-  <div id="discount-code-message"></div>
-</div>
-
+        </section>
+        <section class="checkout-step">
+          <h3>Choose a date and time</h3>
         <!-- Preferred date / time -->
 <div class="field">
   <label>Preferred collection/delivery date &amp; time</label>
@@ -3040,6 +3104,9 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 </div>
 
 
+        </section>
+        <section class="checkout-step">
+          <h3>Order notes and updates</h3>
         <div class="field">
           <label for="cust-notes">Notes (optional)</label>
           <input id="cust-notes" name="notes" type="text" class="input auto-fit"
@@ -3065,6 +3132,28 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 			</div>
 
 		
+        </section>
+        <section class="checkout-step">
+          <h3>Price breakdown</h3>
+		<!--Discount Code-->
+		<div class="discount-code-box">
+  <label for="discount-code-input">Discount code</label>
+
+  <div class="discount-code-row">
+    <input
+      id="discount-code-input"
+      type="text"
+      placeholder="Enter discount code"
+      autocomplete="off"
+    >
+    <button type="button" id="apply-discount-code-btn">
+      Apply
+    </button>
+  </div>
+
+  <div id="discount-code-message"></div>
+</div>
+
         <div class="totals">
   <div class="muted small">Subtotal</div>
   <div id="checkout-subtotal" style="font-weight:800">£0.00</div>
@@ -3081,13 +3170,9 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 </div>
 <div id="freeDeliveryHint" style="display:none; margin-top:6px; font-size:0.9rem; font-weight:600; color:#166534;"></div>
 
-<div class="totals">
-  <div class="muted small">Total</div>
-  <div id="checkout-total" style="font-weight:800">£0.00</div>
-</div>
-
 <div id="loyalty-message" class="loyalty-message" hidden></div>
 
+        </section>
 		<!--<div class="checkout-section">
 	  <h3>How would you like to pay?</h3>
 	  <div class="payment-preference-options">
@@ -3103,11 +3188,18 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 	</div>-->
 
 
-        <div class="checkout-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;position:sticky;bottom:0;background:#fff;padding-top:8px">
+        <div class="checkout-actions checkout-footer">
+<div class="totals">
+  <div class="muted small">Total</div>
+  <div id="checkout-total" style="font-weight:800">£0.00</div>
+</div>
+
+          <div class="checkout-footer-buttons">
           <button type="button" id="checkout-cancel" class="btn btn-ghost">Cancel</button>
           <button type="submit" id="checkout-submit" class="btn btn-accent">Place order</button>
-        </div>
+          </div>
         <div id="checkout-msg" class="muted small" style="margin-top:6px"></div>
+        </div>
       </form>
     </div>
   </div>
@@ -3294,7 +3386,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 <script src="/customer-order-success-compat.js?v=order-success-compat-20261125"></script>
 <script src="/customer-menu-overlay.js?v=customisation-escape-20261128"></script>
 <script src="/customer-page-controls.js?v=page-controls-20261125"></script>
-<script src="/customer-delivery-quotes.js?v=checkout-geocoder-20261126"></script>
+<script src="/customer-delivery-quotes.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>
 <script src="/customer-interactions.js?v=customisation-escape-20261128"></script>
 <script src="/customer-menu-basket.js?v=customer-interactions-20261125"></script>
@@ -3481,15 +3573,15 @@ function updateHeaderVar() {
 <script src="/customer-checkout-availability.js?v=checkout-controllers-20261119"></script>
 <script src="/customer-checkout-dialog.js?v=checkout-accessibility-20261130"></script>
 <script src="/customer-checkout-submission.js?v=legacy-contact-review"></script>
-<script src="/customer-checkout-pricing.js?v=legacy-order-contact"></script>
+<script src="/customer-checkout-pricing.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-service.js?v=checkout-service-20261124"></script>
-<script src="/customer-checkout-display.js?v=validation-alerts-20261127"></script>
+<script src="/customer-checkout-display.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-customer-data.js?v=legacy-contact-review"></script>
 <script src="/customer-checkout-confirmation.js?v=checkout-confirmation-20261123"></script>
 <script src="/customer-legacy-kitchen-allocator.js?v=legacy-kitchen-allocator-20261125"></script>
 <script src="/customer-legacy-kitchen-schedule.js?v=capacity-probes-20261127"></script>
 <script src="/customer-checkout-time-eligibility.js?v=time-eligibility-20261125"></script>
-<script src="/customer-checkout-events.js?v=pricing-events-20261126"></script>
+<script src="/customer-checkout-events.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-loyalty-phone.js?v=loyalty-phone-20261126"></script>
 <script src="/customer-checkout.js?v=compatibility-cleanup-20261127"></script>
   

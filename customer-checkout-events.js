@@ -15,48 +15,80 @@ if (deps.checkoutModal) {
   });
 }
 
-deps.document.addEventListener('change', async (e) => {
-  if (e.target && e.target.matches('input[name="order-type"]')) {
+let addressTimer;
+const addressValue = () => deps.document.getElementById('cust-address')?.value?.trim() || '';
+const isDelivery = () => deps.document.querySelector('input[name="order-type"]:checked')?.value === 'delivery';
 
-    deps.updateAddressRequirement();
-    deps.updateCheckoutSubmitButton();
-    deps.updateCheckoutOrderSummary();
-    // Old collection times must stop being selectable before delivery pricing
-    // or geocoding awaits. Supersede in-flight checks immediately as well.
-    const generation=++deps.checkoutAvailability.generation;
-    const date=deps.document.getElementById('cust-preferred-date')?.value;
-    const context=deps.availabilityContextKey(date);
-    deps.window.RTKBookingClient?.cancelAvailability?.();
-    deps.checkoutAvailability.hints=null;deps.checkoutAvailability.unverifiedTimes=new Set();deps.checkoutAvailability.driverBusyTimes=new Set();
-    deps.clearPreferredTimeSelect('Checking times for your order type…');
-    await deps.refreshCheckoutPricingAndRender();
-    if(generation!==deps.checkoutAvailability.generation||context!==deps.availabilityContextKey(date))return;
+function invalidateAvailability(message) {
+  const generation = ++deps.checkoutAvailability.generation;
+  deps.window.RTKBookingClient?.cancelAvailability?.();
+  deps.checkoutAvailability.hints = null;
+  deps.checkoutAvailability.unverifiedTimes = new Set();
+  deps.checkoutAvailability.driverBusyTimes = new Set();
+  deps.clearPreferredTimeSelect(message);
+  return generation;
+}
+
+function invalidateAddress(status) {
+  clearTimeout(addressTimer);
+  deps.window.RTKDeliveryAddressRequest = (deps.window.RTKDeliveryAddressRequest || 0) + 1;
+  deps.window.RTKDeliveryAddressStatus = status;
+  deps.window.customerLat = undefined;
+  deps.window.customerLng = undefined;
+}
+
+async function validateDeliveryAddress() {
+  clearTimeout(addressTimer);
+  const address = addressValue();
+  if (!isDelivery() || !address || deps.window.RTKDeliveryAddressStatus === 'checking' ||
+      deps.window.RTKDeliveryAddressStatus === 'verified') return;
+  const request = deps.window.RTKDeliveryAddressRequest;
+  deps.window.RTKDeliveryAddressStatus = 'checking';
+  deps.updateCheckoutSubmitButton();
+  await deps.refreshCheckoutPricingAndRender();
+  if (!isDelivery() || address !== addressValue() || request !== deps.window.RTKDeliveryAddressRequest || deps.window.RTKDeliveryAddressStatus !== 'checking') return;
+  const validation = deps.geocodeCustomerAddress(address);
+  const validationRequest = deps.window.RTKDeliveryAddressRequest;
+  await validation;
+  if (!isDelivery() || address !== addressValue() || validationRequest !== deps.window.RTKDeliveryAddressRequest || deps.window.RTKDeliveryAddressStatus !== 'verified') return;
+  const date = deps.document.getElementById('cust-preferred-date')?.value;
+  await deps.populatePreferredTimeSelect(date);
+}
+
+deps.document.addEventListener('change', async (event) => {
+  if (!event.target?.matches('input[name="order-type"]')) return;
+  const delivery = isDelivery();
+  invalidateAddress(delivery && addressValue() ? 'pending' : 'empty');
+  deps.updateAddressRequirement();
+  deps.updateCheckoutSubmitButton();
+  deps.updateCheckoutOrderSummary();
+  const generation = invalidateAvailability(delivery && !addressValue() ?
+    'Enter your delivery address first' : 'Checking times for your order type…');
+  const date = deps.document.getElementById('cust-preferred-date')?.value;
+  const context = deps.availabilityContextKey(date);
+  await deps.refreshCheckoutPricingAndRender();
+  if (generation !== deps.checkoutAvailability.generation || context !== deps.availabilityContextKey(date)) return;
+  if (delivery) {
+    if (addressValue()) await validateDeliveryAddress();
+  } else {
     await deps.populatePreferredTimeSelect(date);
   }
 });
 
 deps.document.addEventListener('DOMContentLoaded', () => {
-  const addressInput = deps.document.getElementById('cust-address');
-
-  if (addressInput) {
-    addressInput.addEventListener('blur', (e) => {
-      const address = e.target.value;
-
-      if (address && address.length > 5) {
-        deps.geocodeCustomerAddress(address).then(()=>deps.populatePreferredTimeSelect(deps.document.getElementById('cust-preferred-date')?.value));
-      }
-    });
-  }
+  deps.document.getElementById('cust-address')?.addEventListener('blur', validateDeliveryAddress);
 });
 
-deps.document.addEventListener('input', (e) => {
-  if (e.target && e.target.id === 'cust-address') {
-    deps.updateCheckoutOrderSummary();
-    if(deps.document.querySelector('input[name="order-type"]:checked')?.value==='delivery'){
-      ++deps.checkoutAvailability.generation;deps.checkoutAvailability.hints=null;
-      deps.clearPreferredTimeSelect('Finish entering your delivery address');
-    }
-  }
+deps.document.addEventListener('input', (event) => {
+  if (event.target?.id !== 'cust-address') return;
+  deps.updateCheckoutOrderSummary();
+  const address = addressValue();
+  invalidateAddress(address ? 'pending' : 'empty');
+  if (!isDelivery()) return;
+  invalidateAvailability(address ? 'Finish entering your delivery address' : 'Enter your delivery address first');
+  deps.updateCheckoutSubmitButton();
+  void deps.refreshCheckoutPricingAndRender();
+  if (address.length > 5) addressTimer = setTimeout(validateDeliveryAddress, 900);
 });
 
 // Open checkout (safe)

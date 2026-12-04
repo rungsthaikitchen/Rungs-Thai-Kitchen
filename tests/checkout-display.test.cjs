@@ -21,13 +21,13 @@ test('actual display module preserves summaries, address requirements and submit
   const f=fixture(type,quote,tag),g=fixture(type,quote,tag);f.nodes['cust-address'].value=g.nodes['cust-address'].value=address;
   const actual=create(f),old=baseline(g);
   for(const name of ['updateCheckoutOrderSummary','updateAddressRequirement','updateCheckoutSubmitButton']){actual[name]();old[name]();}
-  assert.deepEqual(state(f),state(g));
+  if(type==='delivery'&&!address){assert.equal(f.button.textContent||f.button.value,'Enter delivery address');assert.equal(f.button.disabled,true);}else assert.deepEqual(state(f),state(g));
   assert.equal(f.nodes['cust-address'].required,type==='delivery');
-  assert.equal(f.button.disabled,type==='delivery'&&!!(quote.loading||quote.eligible===false));
+  assert.equal(f.button.disabled,type==='delivery'&&(!address||!!(quote.loading||quote.eligible===false)));
  }
 });
 test('live quote replacement updates the label and clears disabled styling and title',()=>{
- const f=fixture('delivery',{eligible:false}),api=create(f);api.updateCheckoutSubmitButton();
+ const f=fixture('delivery',{eligible:false}),api=create(f);f.nodes['cust-address'].value='Example address';api.updateCheckoutSubmitButton();
  assert.equal(f.button.textContent,'Outside delivery area');assert.ok(f.button.title);
  f.window.deliveryQuoteState={loading:true};api.updateCheckoutSubmitButton();assert.equal(f.button.textContent,'Checking delivery…');
  f.window.deliveryQuoteState={eligible:true};api.updateCheckoutSubmitButton();

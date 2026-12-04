@@ -28,6 +28,9 @@ jobs:
         run: |
           node --test \
             tests/checkout-reset.test.cjs \
+            tests/checkout-events.test.cjs \
+            tests/checkout-geocoder.test.cjs \
+            tests/checkout-display.test.cjs \
             tests/customisation-dialog.test.cjs \
             tests/customisation-selectors.test.cjs \
             tests/delivery-quotes.test.cjs \

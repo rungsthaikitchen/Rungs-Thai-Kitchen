@@ -250,27 +250,33 @@ return {toRadians,haversineMiles,roundMiles,calculateBandFee,getRestaurantLatLng
 }
 function createGeocoder({sb,window,console}){
 async function geocodeCustomerAddress(address) {
-				  try {
-					const { data, error } = await sb.functions.invoke("geocode-address", {
-					  body: { customer_address: address },
-					});
-
-					if (error || !data?.ok) {
-					  console.warn("[geocode] failed", error || data);
-					  return;
-					}
-
-					window.customerLat = data.customer_lat;
-					window.customerLng = data.customer_lng;
-
-					console.log("[geocode] success", window.customerLat, window.customerLng);
-
-					await window.refreshCheckoutPricingAndRender();
-
-				  } catch (err) {
-					console.error("[geocode] error", err);
-				  }
-				}
+  const request = (window.RTKDeliveryAddressRequest || 0) + 1;
+  window.RTKDeliveryAddressRequest = request;
+  window.RTKDeliveryAddressStatus = 'checking';
+  window.customerLat = undefined;
+  window.customerLng = undefined;
+  try {
+    const {data, error} = await sb.functions.invoke("geocode-address", {
+      body: {customer_address: address},
+    });
+    if (request !== window.RTKDeliveryAddressRequest) return;
+    if (error || !data?.ok || !Number.isFinite(data.customer_lat) || !Number.isFinite(data.customer_lng)) {
+      window.RTKDeliveryAddressStatus = 'failed';
+    } else {
+      window.customerLat = data.customer_lat;
+      window.customerLng = data.customer_lng;
+      window.RTKDeliveryAddressStatus = 'verified';
+    }
+    await window.refreshCheckoutPricingAndRender();
+  } catch (error) {
+    if (request !== window.RTKDeliveryAddressRequest) return;
+    window.RTKDeliveryAddressStatus = 'failed';
+    window.customerLat = undefined;
+    window.customerLng = undefined;
+    console.error("[geocode] error", error);
+    await window.refreshCheckoutPricingAndRender().catch(() => {});
+  }
+}
 return {geocodeCustomerAddress};
 }
 if(typeof module==='object'&&module.exports)module.exports={create,createGeocoder};
