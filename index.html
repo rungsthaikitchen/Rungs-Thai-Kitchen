@@ -1094,7 +1094,7 @@ footer {
 
 		/* Add breathing space below the header */
 		.site-header {
-		  margin-bottom: 200px !important; /* adjust this value as needed */
+		  margin-bottom: 20px !important; /* compact gap below navigation */
 		}
 
 		/* Glass look for major cards */
@@ -2564,7 +2564,7 @@ body.overlay-open {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: stretch;
     max-width: 1200px;
-    margin: 12px auto 26px;
+    margin: 0 auto 26px;
     overflow: hidden;
     border-radius: 20px;
     background: #121936;
@@ -2626,7 +2626,7 @@ body.overlay-open {
     #rtk-hero-title { max-width: 18ch; }
   }
   @media (max-width: 640px) {
-    .rtk-hero { border-radius: 16px; margin: 8px auto 18px; }
+    .rtk-hero { border-radius: 16px; margin: 0 auto 18px; }
     .rtk-hero-copy { padding: 24px 20px; gap: 14px; }
     #rtk-hero-title { font-size: clamp(1.9rem, 8vw, 2.65rem); }
     #hero-order-now { width: 100%; }
@@ -2647,6 +2647,7 @@ body.overlay-open {
   body { background: linear-gradient(180deg, #fff8f2 0%, #fbeee8 100%); }
   .bg-parallax { display: none !important; }
   .site-header {
+    top: 0;
     background: #fffaf6;
     border-bottom: 1px solid var(--rtk-border);
   }
@@ -2709,6 +2710,7 @@ body.overlay-open {
   footer#contact .muted { color: #eee6de; }
   footer#contact a { color: #ffb74d; }
   @media (max-width: 640px) {
+    .site-header { margin-bottom: 12px !important; }
     #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact { margin-top: 18px !important; }
   }
 </style>

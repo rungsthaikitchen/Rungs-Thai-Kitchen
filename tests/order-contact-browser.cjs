@@ -97,6 +97,8 @@ const server=http.createServer(async(req,res)=>{
   const hero = page.getByRole('button', {name: 'View Menu & Place Order', exact: true});
   assert.ok(await page.getByRole('heading', {name: 'Authentic Thai takeaway in Morley'}).isVisible());
   assert.ok(await hero.isVisible());
+  const headerGap = await page.evaluate(() => document.querySelector('.rtk-hero').getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom);
+  assert.ok(headerGap >= 0 && headerGap <= 36, 'Unexpected header-to-hero gap: ' + headerGap);
   assert.equal(await page.locator('#rtk-hero-video').getAttribute('src'), 'Videos/stirfry-hero-mobile.mp4');
   await hero.press('Enter');
   await page.locator('#menu-overlay').waitFor({state: 'visible'});
