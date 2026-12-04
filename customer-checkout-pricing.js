@@ -361,8 +361,15 @@ function recomputeCheckoutTotals() {
 			  let deliveryFee = 0;
 			  let deliveryBlocked = false;
 
-			  if (orderType === "delivery") {
-				if (quote.loading) {
+			  const addressInput = context.document.getElementById('cust-address');
+              const addressStatus = context.window.RTKDeliveryAddressStatus;
+              const addressPending = orderType === 'delivery' && addressInput &&
+                (!addressInput.value?.trim() || (addressStatus && addressStatus !== 'verified'));
+
+              if (orderType === "delivery") {
+				if (addressPending) {
+                  deliveryFee = 0;
+                } else if (quote.loading) {
 				  deliveryFee = 0;
 				} else if (quote.eligible === false) {
 				  deliveryFee = 0;
@@ -413,7 +420,8 @@ function recomputeCheckoutTotals() {
 			  }
 
 			  if (checkoutDeliveryEl) {
-				checkoutDeliveryEl.textContent = deliveryBlocked
+				checkoutDeliveryEl.textContent = addressPending
+                  ? "Pending address check" : deliveryBlocked
 				  ? "Unavailable"
 				  : (0, context.formatCurrency)(deliveryFee);
 			  }
@@ -429,11 +437,14 @@ if (typeof context.deliveryNote !== 'undefined' && context.deliveryNote) {
     const fullAddressMessage =
       'Sorry, we could not confirm this delivery address. Please enter your full address including street, town and postcode, for example: 30 Topcliffe Mews, Morley, LS27 8UL. If you are still having problems, please call us on <a href="tel:01134699564">0113 469 9564</a> and we’ll see what we can do 😊';
 
-    if (quote.loading) {
+    if (addressInput && !addressInput.value?.trim()) {
+      context.deliveryNote.className = "muted small";
+      context.deliveryNote.textContent = "Enter your full delivery address to check availability and delivery charge.";
+    } else if (addressStatus === 'pending' || addressStatus === 'checking' || quote.loading) {
       context.deliveryNote.className = "";
-      context.deliveryNote.textContent = "Calculating delivery charge…";
+      context.deliveryNote.textContent = addressStatus === "pending" ? "Finish entering your delivery address." : addressStatus === "checking" ? "Checking delivery address and charge…" : "Calculating delivery charge…";
 
-    } else if (quote.eligible === false || (quote.usedFallback && !Number.isFinite(quote.straightLineMiles))) {
+    } else if (addressStatus === "failed" || quote.eligible === false || (quote.usedFallback && !Number.isFinite(quote.straightLineMiles))) {
       context.deliveryNote.className = "delivery-error";
       context.deliveryNote.innerHTML = fullAddressMessage;
 

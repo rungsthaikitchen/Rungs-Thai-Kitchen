@@ -68,7 +68,18 @@ function updateCheckoutSubmitButton() {
 			  let disabled = false;
 
 			  if (orderType === 'delivery') {
-				if (quote?.loading) {
+                const address = document.getElementById('cust-address');
+                const status = window.RTKDeliveryAddressStatus;
+                if (address && !address.value?.trim()) {
+                  label = 'Enter delivery address';
+                  disabled = true;
+                } else if (status === 'pending' || status === 'checking') {
+                  label = 'Checking delivery…';
+                  disabled = true;
+                } else if (status === 'failed') {
+                  label = 'Check delivery address';
+                  disabled = true;
+                } else if (quote?.loading) {
 				  label = 'Checking delivery…';
 				  disabled = true;
 				} else if (quote?.eligible === false) {
