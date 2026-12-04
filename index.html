@@ -2714,6 +2714,68 @@ body.overlay-open {
     #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact { margin-top: 18px !important; }
   }
 </style>
+
+<style>
+  /* Compact header from the original refactor, using the original logo asset. */
+  .site-header.wrap {
+    padding: 12px 20px !important;
+    border-radius: 22px;
+  }
+  .header-inner.centered.rtk-header-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px !important;
+    text-align: left;
+  }
+  .rtk-logo-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    line-height: 0;
+  }
+  .rtk-header-logo {
+    height: 88px !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    object-fit: contain;
+  }
+  .main-nav.rtk-main-nav { margin: 0 !important; min-width: 0; }
+  .rtk-main-nav ul {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+  }
+  .rtk-main-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    color: #252525;
+    font-weight: 800;
+    font-size: 1rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .site-header.wrap { padding: 8px 12px !important; border-radius: 16px; }
+    .header-inner.centered.rtk-header-inner { gap: 8px !important; }
+    .rtk-header-logo { height: 78px !important; }
+    .rtk-main-nav ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px 4px;
+    }
+    .rtk-main-nav li { min-width: 0; }
+    .rtk-main-nav a { display: flex; padding: 0 4px; font-size: .84rem; min-height: 40px; }
+  }
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -2753,14 +2815,17 @@ body.overlay-open {
 
 <!-- Header -->
 <header class="site-header xmas wrap">
-  <div class="header-inner centered">
-    <div class="brand-block" style="margin-top: 1px">
-      <img src="images/logotransparent2.png?v=3"
+  <div class="header-inner centered rtk-header-inner">
+
+    <a href="./"
+       class="rtk-logo-link"
+       aria-label="Rung's Thai Kitchen home">
+      <img src="images/hero.png"
            alt="Rung's Thai Kitchen Logo"
-           class="brand-logo">
-      <div class="brand-title">Authentic Thai Takeaway</div>
-    </div>
-		<!--<div class="header-banner" id="headerBanner" aria-live="polite">
+           class="brand-logo rtk-header-logo" width="367" height="454">
+    </a>
+
+<!--<div class="header-banner" id="headerBanner" aria-live="polite">
 		  <div class="banner-slide is-active">
 			<strong>As promised, we will be re-opening on Weds 21st Jan at 17:00, refreshed and ready to serve!</strong>
 		  </div>
@@ -2774,21 +2839,17 @@ body.overlay-open {
 
   </a>
 </div>-->
-
-		</div>
-
-
-    <nav class="main-nav">
+    <nav class="main-nav rtk-main-nav" aria-label="Main navigation">
       <ul>
         <li><a href="#about">About</a></li>
         <li><a href="#our-food">Our Food</a></li>
         <li><a href="#allergens">Allergens</a></li>
-        <!-- IMPORTANT: id="menu-link" for the popup JS -->
         <li><a href="#menu" id="menu-link">Menu</a></li>
-		<li><a href="#payments">Payments</a></li>
+        <li><a href="#payments">Payments</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
     </nav>
+
   </div>
 </header>
 
