@@ -2374,6 +2374,55 @@ body.overlay-open {
 		  </style>
 		<script src="/master-wok-checkout-client.js?v=loyalty-reservations-20261118"></script>
 <script defer src="/master-wok-review-return.js?v=approval-address-20261116"></script>
+
+<style>
+  #menu-category-nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    background: var(--card);
+    padding: 8px 2px 10px;
+    scrollbar-width: thin;
+  }
+  #menu-category-nav a {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #c7cbd8;
+    border-radius: 24px;
+    background: #fff;
+    color: #16205b;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  #menu-category-nav a[hidden],
+  #menu-list .popup-category[hidden] { display: none; }
+  #menu-category-nav a:hover { background: #eef0f8; }
+  #menu-category-nav a:focus-visible,
+  #menu-list .popup-category-title:focus-visible {
+    outline: 2px solid #16205b;
+    outline-offset: 2px;
+  }
+  #menu-list .popup-category-title { scroll-margin-top: 74px; }
+  #menu-list .menu-item-card {
+    min-width: 0;
+    min-height: 0;
+    padding: 12px;
+    border-width: 1px;
+    border-color: #d9dce6;
+    border-radius: 14px;
+  }
+  #menu-list .menu-card-main { min-width: 0; }
+  #menu-list .menu-card-title { font-size: 1.05rem; line-height: 1.25; }
+  #menu-list .menu-card-bottom { padding-top: 8px; flex-wrap: wrap; }
+  #menu-list .menu-card-bottom .price { font-weight: 800; color: #16205b; }
+  #menu-list .menu-card-bottom button { min-height: 44px; text-transform: capitalize; }
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -3100,6 +3149,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 		</div>
 		
 			<!-- two-column menu grid -->
+			<nav id="menu-category-nav" aria-label="Menu categories"></nav>
 			<div id="menu-list"></div>
 
 			<!-- ✅ Floating checkout button -->
@@ -3180,6 +3230,36 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>
 <script src="/customer-interactions.js?v=customisation-escape-20261128"></script>
 <script src="/customer-menu-basket.js?v=customer-interactions-20261125"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const nav = document.getElementById('menu-category-nav');
+  const search = document.getElementById('menu-search-input');
+  const categories = [...document.querySelectorAll('#menu-list .popup-category')].map((section, index) => {
+    const heading = section.querySelector('.popup-category-title');
+    heading.id = 'menu-category-' + (index + 1);
+    heading.tabIndex = -1;
+    const link = document.createElement('a');
+    link.href = '#' + heading.id;
+    const shorterNames = { Starter: 'Starters', Soup: 'Soups', Salad: 'Salads', Curry: 'Curries' };
+    link.textContent = shorterNames[heading.textContent] || heading.textContent;
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      heading.focus({preventScroll: true});
+      heading.scrollIntoView({block: 'start', inline: 'nearest'});
+    });
+    nav.appendChild(link);
+    return {section, link, cards: [...section.querySelectorAll('.menu-item-card')]};
+  });
+  search.addEventListener('input', () => {
+    for (const {section, link, cards} of categories) {
+      const hasMatches = cards.some(card => card.style.display !== 'none');
+      section.hidden = !hasMatches;
+      link.hidden = !hasMatches;
+    }
+  });
+});
+</script>
+
 <script>
 // — measures the header and exposes its height in --header-h
 function updateHeaderVar() {

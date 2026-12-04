@@ -100,6 +100,16 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await menu.getAttribute('aria-hidden'), 'false');
   assert.equal(await page.locator(':focus').getAttribute('id'), 'menu-overlay-close');
 
+  const categories = menu.getByRole('navigation', {name: 'Menu categories'});
+  await categories.getByRole('link', {name: 'Curries', exact: true}).press('Enter');
+  assert.equal(await page.locator(':focus').textContent(), 'Curry');
+
+  const search = menu.locator('#menu-search-input');
+  await search.fill('jasmine rice');
+  assert.equal(await categories.getByRole('link', {name: 'Curries', exact: true}).count(), 0);
+  await search.fill('');
+  await categories.getByRole('link', {name: 'Curries', exact: true}).waitFor();
+
   const customise = menu.getByRole('button', {name: 'customise', exact: true}).first();
   await customise.press('Enter');
   const dishDialog = page.locator('#modal');
