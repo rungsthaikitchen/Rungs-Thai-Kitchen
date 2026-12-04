@@ -94,6 +94,17 @@ const server=http.createServer(async(req,res)=>{
   const pageCheckout = page.locator('#open-checkout');
   const menuLink = page.locator('#menu-link');
 
+  const hero = page.getByRole('button', {name: 'View Menu & Place Order', exact: true});
+  assert.ok(await page.getByRole('heading', {name: 'Authentic Thai takeaway in Morley'}).isVisible());
+  assert.ok(await hero.isVisible());
+  assert.equal(await page.locator('#rtk-hero-video').getAttribute('src'), 'Videos/stirfry-hero-mobile.mp4');
+  await hero.press('Enter');
+  await page.locator('#menu-overlay').waitFor({state: 'visible'});
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'menu-overlay-close');
+  await page.keyboard.press('Escape');
+  await page.locator('#menu-overlay').waitFor({state: 'hidden'});
+  assert.ok(await hero.evaluate(button => button === document.activeElement));
+
   await menuLink.press('Enter');
   const menu = page.locator('#menu-overlay');
   await menu.waitFor({state: 'visible'});

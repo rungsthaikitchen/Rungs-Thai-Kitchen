@@ -2557,6 +2557,83 @@ body.overlay-open {
     #checkout-form .checkout-step .row-2 { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
+
+<style>
+  .rtk-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: stretch;
+    max-width: 1200px;
+    margin: 12px auto 26px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #121936;
+    color: #fff;
+    box-shadow: 0 12px 32px rgba(10,15,35,.24);
+  }
+  .rtk-hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(24px, 4vw, 48px);
+    gap: 20px;
+  }
+  #rtk-hero-title {
+    max-width: 12ch;
+    margin: 0;
+    font-size: clamp(2rem, 3.65vw, 3.4rem);
+    line-height: 1.08;
+    letter-spacing: -.025em;
+    color: #fff;
+    font-weight: 800;
+  }
+  .rtk-hero-copy p {
+    max-width: 36ch;
+    margin: 0;
+    color: #e5e9f4;
+    font-size: 1.02rem;
+    line-height: 1.55;
+  }
+  #hero-order-now {
+    min-height: 48px;
+    padding: 12px 20px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border: 1px solid #fff;
+    border-radius: 10px;
+  }
+  #hero-order-now:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .rtk-hero-media {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    gap: 3px;
+    min-width: 0;
+    min-height: 360px;
+    background: #080b13;
+  }
+  .rtk-hero-media img, .rtk-hero-media video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    object-fit: cover;
+    object-position: center;
+  }
+  @media (max-width: 800px) {
+    .rtk-hero { grid-template-columns: minmax(0, 1fr); }
+    .rtk-hero-media { min-height: 260px; max-height: 360px; height: 46vw; }
+    #rtk-hero-title { max-width: 18ch; }
+  }
+  @media (max-width: 640px) {
+    .rtk-hero { border-radius: 16px; margin: 8px auto 18px; }
+    .rtk-hero-copy { padding: 24px 20px; gap: 14px; }
+    #rtk-hero-title { font-size: clamp(1.9rem, 8vw, 2.65rem); }
+    #hero-order-now { width: 100%; }
+    .rtk-hero-media { display: block; min-height: 0; height: clamp(220px, 60vw, 330px); }
+    .rtk-hero-media .rtk-hero-side { display: none; }
+  }
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -2675,6 +2752,33 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 
 
     <main>
+      <section class="rtk-hero" aria-labelledby="rtk-hero-title">
+        <div class="rtk-hero-copy">
+          <h1 id="rtk-hero-title">Authentic Thai takeaway in Morley</h1>
+          <p>Freshly cooked to order by Chef Rung, with bold Thai flavours and proper home-kitchen heart.</p>
+          <button id="hero-order-now" class="btn btn-accent" type="button">View Menu &amp; Place Order</button>
+        </div>
+        <div class="rtk-hero-media">
+          <img class="rtk-hero-side" src="images/hero/fresh.png" alt="Fresh Thai ingredients" loading="lazy">
+          <video id="rtk-hero-video" controls muted loop playsinline preload="none"
+                 poster="images/padthai.jpg" aria-label="Chef Rung cooking fresh Thai food"
+                 data-desktop-src="Videos/stirfry-hero.mp4"
+                 data-mobile-src="Videos/stirfry-hero-mobile.mp4"></video>
+          <img class="rtk-hero-side" src="images/hero/yum-beef.png" alt="Thai beef salad" loading="lazy">
+        </div>
+      </section>
+      <script>
+      (() => {
+        const video = document.getElementById('rtk-hero-video');
+        const mobile = window.matchMedia('(max-width: 640px)');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        video.src = mobile.matches ? video.dataset.mobileSrc : video.dataset.desktopSrc;
+        if (!reducedMotion.matches && !navigator.connection?.saveData) {
+          video.play().catch(() => {});
+        }
+      })();
+      </script>
+
       <!-- Left column -->
       <section>
         <!-- About -->
@@ -3384,7 +3488,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 <script src="/customer-customisation-selectors.js?v=customisation-selectors-20261124"></script>
 <script src="/customer-customisation-dialog.js?v=customisation-escape-20261128"></script>
 <script src="/customer-order-success-compat.js?v=order-success-compat-20261125"></script>
-<script src="/customer-menu-overlay.js?v=customisation-escape-20261128"></script>
+<script src="/customer-menu-overlay.js?v=hero-order-20261204"></script>
 <script src="/customer-page-controls.js?v=page-controls-20261125"></script>
 <script src="/customer-delivery-quotes.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>
