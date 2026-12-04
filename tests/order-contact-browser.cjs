@@ -161,6 +161,10 @@ const server=http.createServer(async(req,res)=>{
   await trigger.waitFor({state: 'visible', timeout: 10000});
   await trigger.press('Enter');
   await checkout.waitFor({state: 'visible', timeout: 10000});
+  for (const title of ['Collection or delivery', 'Your details', 'Choose a date and time', 'Order notes and updates', 'Price breakdown']) {
+   assert.ok(await checkout.getByRole('heading', {name: title, exact: true}).isVisible(), title);
+  }
+  assert.equal(await checkout.locator('#checkout-total').textContent(), '£9.00');
   assert.ok(await checkoutClose.evaluate(button => button === document.activeElement),
    'Checkout should focus Close when it opens');
   await checkout.getByRole('button', {name: 'Cancel', exact: true}).press('Enter');
