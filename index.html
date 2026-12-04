@@ -2423,6 +2423,63 @@ body.overlay-open {
   #menu-list .menu-card-bottom .price { font-weight: 800; color: #16205b; }
   #menu-list .menu-card-bottom button { min-height: 44px; text-transform: capitalize; }
 </style>
+
+<style>
+  .menu-browsing-layout { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+  #menu-basket {
+    position: sticky;
+    bottom: 0;
+    align-self: end;
+    z-index: 3;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #d9dce6;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 -4px 18px rgba(22,32,91,.09);
+  }
+  #menu-basket summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    gap: 12px;
+    color: #16205b;
+    font-weight: 800;
+  }
+  #menu-basket summary::before { content: '+'; flex: 0 0 auto; }
+  #menu-basket details[open] summary::before { content: '−'; }
+  #menu-basket summary > span { flex: 1; }
+  #menu-basket-items {
+    max-height: 32vh;
+    overflow-y: auto;
+    display: grid;
+    gap: 8px;
+    padding: 6px 0;
+  }
+  #menu-basket-items .order-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    border: 1px solid #e2e4eb;
+    padding: 8px;
+  }
+  #menu-basket-items .order-row img { display: none; }
+  #menu-basket-items [data-action] { min-height: 44px; min-width: 44px; }
+  #menu-basket #menu-checkout-btn {
+    position: static;
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    margin: 6px 0 0;
+  }
+  @media (min-width: 850px) {
+    .menu-browsing-layout { grid-template-columns: minmax(0, 1fr) minmax(260px, 30%); }
+    #menu-basket { top: 76px; bottom: auto; align-self: start; box-shadow: none; }
+    #menu-basket-items { max-height: 48vh; }
+  }
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -3150,7 +3207,16 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 		
 			<!-- two-column menu grid -->
 			<nav id="menu-category-nav" aria-label="Menu categories"></nav>
-			<div id="menu-list"></div>
+			<div class="menu-browsing-layout">
+              <div id="menu-list"></div>
+              <aside id="menu-basket" aria-label="Your basket">
+                <details id="menu-basket-details">
+                  <summary>
+                    <span>Your order <span id="menu-basket-count"></span></span>
+                    <strong id="menu-basket-total" aria-live="polite">£0.00</strong>
+                  </summary>
+                  <div id="menu-basket-items"></div>
+                </details>
 
 			<!-- ✅ Floating checkout button -->
 			<button
@@ -3160,6 +3226,8 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 			>
 			  Proceed to checkout
 			</button>
+              </aside>
+            </div>
 		  </div>
 		</div>
 		<button id="menu-fab" class="menu-fab" type="button" aria-label="Open menu">
@@ -3230,6 +3298,56 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>
 <script src="/customer-interactions.js?v=customisation-escape-20261128"></script>
 <script src="/customer-menu-basket.js?v=customer-interactions-20261125"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const source = document.getElementById('order-list');
+  const sourceTotal = document.getElementById('order-total');
+  const items = document.getElementById('menu-basket-items');
+  const details = document.getElementById('menu-basket-details');
+  const summary = details.querySelector('summary');
+  const count = document.getElementById('menu-basket-count');
+  const total = document.getElementById('menu-basket-total');
+
+  if (window.matchMedia('(min-width: 850px)').matches) details.open = true;
+
+  // The existing basket renderer and controls remain the source of truth.
+  function syncBasket() {
+    const focused = items.contains(document.activeElement) ? document.activeElement : null;
+    const rows = [...source.children].map(row => row.cloneNode(true));
+    for (const row of rows) {
+      for (const button of row.querySelectorAll('button[data-action]')) {
+        const name = row.querySelector('.item-thumb')?.alt || 'item';
+        const actions = {inc: 'Increase quantity of', dec: 'Decrease quantity of', remove: 'Remove'};
+        button.setAttribute('aria-label', actions[button.dataset.action] + ' ' + name);
+      }
+    }
+    items.replaceChildren(...rows);
+    const quantity = [...source.querySelectorAll('[data-action="inc"]')].reduce((sum, button) => {
+      return sum + Number(button.previousElementSibling.textContent);
+    }, 0);
+    count.textContent = '(' + quantity + (quantity === 1 ? ' item)' : ' items)');
+    total.textContent = sourceTotal.textContent;
+    if (focused) {
+      const replacement = focused.dataset.action === 'remove' ? null :
+        items.querySelector('[data-action="' + focused.dataset.action + '"][data-idx="' + focused.dataset.idx + '"]');
+      (replacement || summary).focus();
+    }
+  }
+
+  items.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action][data-idx]');
+    if (!button) return;
+    const original = source.querySelector('[data-action="' + button.dataset.action + '"][data-idx="' + button.dataset.idx + '"]');
+    original?.click();
+  });
+
+  const observer = new MutationObserver(syncBasket);
+  observer.observe(source, {childList: true, subtree: true});
+  observer.observe(sourceTotal, {childList: true, characterData: true, subtree: true});
+  syncBasket();
+});
+</script>
+
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const nav = document.getElementById('menu-category-nav');
