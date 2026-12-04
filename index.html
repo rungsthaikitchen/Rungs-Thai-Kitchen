@@ -2789,7 +2789,8 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
     </div>
 
     <div class="location-map-wrapper">
-      <div id="delivery-map"></div>
+      <div id="delivery-map" style="visibility:hidden; position:absolute; pointer-events:none;" aria-hidden="true"></div>
+      <p id="delivery-map-fallback" class="muted" role="status">Interactive map unavailable. Please use the address shown or call us for delivery enquiries.</p>
     </div>
   </div>
 </section>
@@ -3969,47 +3970,7 @@ if (lightboxEl) {
 }
 </script>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-  // Coordinates for your address
-  var lat = 53.744437;
-  var lng = -1.576570;
-
-  // Create the map with closer zoom
-  var map = L.map('delivery-map').setView([lat, lng], 15);
-
-  // 🌙 Night-mode / dark map tiles
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
-  }).addTo(map);
-
-  // 🌶️ Custom branded marker using a DivIcon
-  var brandIcon = L.divIcon({
-    className: 'brand-marker',
-    html: '<div class="brand-marker-inner"></div>',
-    iconSize: [26, 32],   // width, height (includes little "pin")
-    iconAnchor: [13, 32], // bottom center
-    popupAnchor: [0, -30] // popup above marker
-  });
-
-  L.marker([lat, lng], { icon: brandIcon }).addTo(map)
-    .bindPopup("Rung's Thai Kitchen<br>30 Topcliffe Mews<br>Morley, LS27 8UL")
-    .openPopup();
-
-  // 🟠 3-mile delivery radius
-  var radiusMeters = 3 * 1609.34;
-
-  L.circle([lat, lng], {
-    radius: radiusMeters,
-    color: '#ffb347',        // warm accent for dark map
-    fillColor: '#ffb347',
-    fillOpacity: 0.18,
-    weight: 2
-  }).addTo(map);
-});
-</script>
+<script src="/customer-find-us-map.js?v=carto-20261204" defer></script>
 
 getComputedStyle(document.documentElement).getPropertyValue('--header-offset')
 
