@@ -122,6 +122,26 @@ const server=http.createServer(async(req,res)=>{
   assert.ok(await customise.evaluate(button => button === document.activeElement),
    'The first Escape should restore focus to Customise');
 
+  // Add a real dish, amend its quantity from the new basket and remove it.
+  await customise.press('Enter');
+  await page.locator('#modal-add').press('Enter');
+  await dishDialog.waitFor({state: 'hidden'});
+  const basket = menu.getByRole('complementary', {name: 'Your basket'});
+  await basket.locator('summary').press('Enter');
+  const basketTotal = basket.locator('#menu-basket-total');
+  const unit = await basketTotal.textContent();
+  assert.notEqual(unit, '£0.00');
+  await basket.getByRole('button', {name: /Increase quantity of/}).press('Enter');
+  await page.waitForFunction(() => document.getElementById('menu-basket-count').textContent === '(2 items)');
+  assert.equal(await basketTotal.textContent(), '£' + (Number(unit.slice(1)) * 2).toFixed(2));
+  await basket.getByRole('button', {name: /Decrease quantity of/}).press('Enter');
+  await page.waitForFunction(() => document.getElementById('menu-basket-count').textContent === '(1 item)');
+  assert.equal(await basketTotal.textContent(), unit);
+  await basket.getByRole('button', {name: /^Remove /}).press('Enter');
+  await page.waitForFunction(() => document.getElementById('menu-basket-count').textContent === '(0 items)');
+  assert.equal(await basketTotal.textContent(), '£0.00');
+  await basket.locator('summary').press('Enter');
+
   await page.keyboard.press('Escape');
   await menu.waitFor({state: 'hidden'});
   assert.equal(await menu.getAttribute('aria-hidden'), 'true');
