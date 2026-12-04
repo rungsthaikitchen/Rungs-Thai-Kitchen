@@ -9,6 +9,10 @@ on:
       - 'legacy-payment-*.mjs'
       - 'functions/admin-api/legacy-payment-*.js'
       - 'tests/legacy-payment-*.mjs'
+      - 'tests/legacy-admin-completion-*.mjs'
+      - 'admin.html'
+      - 'master-wok-admin-client.js'
+      - 'functions/admin-api/order-action.js'
       - 'tests/legacy-completion-flask-postgres-fixture.py'
       - '.github/workflows/legacy-payment-completion-integration.yml'
   workflow_dispatch:
@@ -48,7 +52,7 @@ jobs:
           token: ${{ secrets.LEGACY_BACKEND_READ_TOKEN }}
           persist-credentials: false
           repository: rungsthaikitchen/order-backend
-          ref: 93684f3929036a64860b3ea7efadefb16a481383
+          ref: 24d579a71fc4663aacee073b8591541f2f9cdbbb
           path: backend
 
       - uses: actions/setup-python@v5
@@ -59,6 +63,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Run authenticated Admin completion regression tests
+        run: |
+          node --test tests/legacy-admin-completion-client.test.mjs tests/legacy-admin-completion-messages.test.mjs
       - name: Install isolated fixture dependencies
         run: |
           python -m pip install flask==3.1.1 requests==2.32.4 psycopg2-binary==2.9.10

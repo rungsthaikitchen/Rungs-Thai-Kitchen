@@ -30,9 +30,26 @@
    if(!Array.isArray(result.orders))throw Error('Staging order list could not be verified.');
    return {data:result.orders,error:null};
   },submit:async payload=>post(payload,await mode()),
-   async updateStatus(orderId,status){
+   async updateStatus(orderId,status,onCompletion){
     const selected=await mode();
-    if(selected==='LEGACY')return false;
+
+    if(selected==='LEGACY'){
+     if(status!=='completed')return false;
+     if(root.RTK_LEGACY_PAYMENT_COMPLETION_ENABLED!==true)return false;
+
+     const result=await post({
+      orderId,
+      action:'complete',
+      status
+     },selected);
+
+     if(typeof onCompletion==='function'){
+      onCompletion(result);
+     }
+
+     return true;
+    }
+
     await post({orderId,action:status==='completed'?'complete':'set_status',status},selected);
     return true;
    }};
