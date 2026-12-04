@@ -2634,6 +2634,84 @@ body.overlay-open {
     .rtk-hero-media .rtk-hero-side { display: none; }
   }
 </style>
+
+<style>
+  /* Warm colour scheme from the earlier homepage refactor. */
+  :root {
+    --rtk-ink: #5f3820;
+    --rtk-border: #ead8cc;
+    --rtk-surface: #fffaf6;
+    --rtk-order: linear-gradient(135deg, #b73813, #a94b00);
+    --rtk-checkout: linear-gradient(135deg, #1b5e20, #2e7d32);
+  }
+  body { background: linear-gradient(180deg, #fff8f2 0%, #fbeee8 100%); }
+  .bg-parallax { display: none !important; }
+  .site-header {
+    background: #fffaf6;
+    border-bottom: 1px solid var(--rtk-border);
+  }
+  .main-nav a { color: var(--rtk-ink); }
+  .main-nav a:hover { color: #8b1e16; background: #fff4f1; }
+  .main-nav #menu-link {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    color: #fff;
+    border-radius: 999px;
+  }
+  .rtk-hero { background: #242424; }
+  .rtk-hero-copy p { color: #fff8f2; }
+  #hero-order-now,
+  #menu-list .menu-card-bottom .btn-accent,
+  #modal-add {
+    background: var(--rtk-order);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(183,56,19,.22);
+  }
+  #open-checkout, #menu-checkout-btn, #checkout-submit {
+    background: var(--rtk-checkout) !important;
+    color: #fff !important;
+    box-shadow: 0 6px 16px rgba(46,125,50,.22) !important;
+  }
+  #menu-fab {
+    background: var(--rtk-order) !important;
+    color: #fff !important;
+  }
+  #menu-fab:not(.hidden) { opacity: 1; }
+  body.menu-open #menu-fab { opacity: 0; }
+  #about, #our-food, #allergens, #order-panel, #location-card, .payment-card {
+    background: rgba(255,250,246,.96);
+    border: 1px solid var(--rtk-border);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(95,56,32,.08);
+  }
+  #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact {
+    margin-top: 28px !important;
+    margin-bottom: 0 !important;
+  }
+  #about h3, #our-food h3, #allergens h3, #order-panel h3, #location-card h3, .payment-title {
+    color: var(--rtk-ink);
+  }
+  #menu-category-nav { background: var(--rtk-surface); }
+  #menu-category-nav a { color: var(--rtk-ink); border-color: var(--rtk-border); }
+  #menu-category-nav a:hover { background: #fff1e6; }
+  #menu-list .popup-category-title, #menu-list .menu-card-bottom .price,
+  #menu-basket summary, #checkout-title, .checkout-step h3,
+  #checkout-modal .checkout-footer .totals { color: var(--rtk-ink); }
+  #menu-list .menu-item-card, #menu-basket, .checkout-step, #checkout-modal .checkout-footer {
+    border-color: var(--rtk-border);
+  }
+  #checkout-modal .modal, .checkout-header { background: var(--rtk-surface); }
+  #checkout-form .checkout-type-options label { color: var(--rtk-ink); border-color: var(--rtk-border); }
+  #checkout-form .checkout-type-options label:has(input:checked) { background: #fff1e6; border-color: #a94b00; }
+  #checkout-form .checkout-type-options input { accent-color: #a94b00; }
+  footer#contact { background: linear-gradient(180deg, #2b2b2b, #242424) !important; color: #fff; border-radius: 22px; }
+  footer#contact .footer-inner { background: rgba(255,248,242,.08) !important; }
+  footer#contact h4 { color: #fff; }
+  footer#contact .muted { color: #eee6de; }
+  footer#contact a { color: #ffb74d; }
+  @media (max-width: 640px) {
+    #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact { margin-top: 18px !important; }
+  }
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
