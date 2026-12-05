@@ -89,6 +89,24 @@ const server=http.createServer(async(req,res)=>{
  try{
   await page.clock.setFixedTime(new Date('2026-11-04T12:00:00Z'));
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
+  const fab=page.locator('#menu-fab');
+  assert.ok(!await fab.isVisible(),'Floating button must be hidden on load');
+  await page.evaluate(()=>window.scrollTo(0,document.querySelector('.main-nav').getBoundingClientRect().bottom+window.scrollY+40));
+  await page.waitForFunction(()=>!document.getElementById('menu-fab').classList.contains('hidden'));
+  const centered=await fab.evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs((r.left+r.right)/2-window.innerWidth/2)<2;});
+  assert.ok(centered,'Mobile floating button must be centred');
+  assert.equal(await page.locator('#backToTop').isVisible(),false);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.waitForFunction(()=>document.getElementById('menu-fab').classList.contains('hidden'));
+  await page.reload({waitUntil:'networkidle'});
+  assert.equal(await fab.isVisible(),false,'Floating button must remain hidden after refresh at top');
+  await page.setViewportSize({width:1440,height:900});
+  assert.equal(await fab.isVisible(),false,'Desktop floating button must start hidden');
+  await page.evaluate(()=>window.scrollTo(0,document.querySelector('.main-nav').getBoundingClientRect().bottom+window.scrollY+40));
+  await page.waitForFunction(()=>!document.getElementById('menu-fab').classList.contains('hidden'));
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.waitForFunction(()=>document.getElementById('menu-fab').classList.contains('hidden'));
+  await page.setViewportSize({width:390,height:844});
   const checkout = page.getByRole('dialog', {name: 'Checkout', exact: true});
   const checkoutClose = checkout.getByRole('button', {name: 'Close', exact: true});
   const pageCheckout = page.locator('#open-checkout');

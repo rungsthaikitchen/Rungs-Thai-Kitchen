@@ -44,13 +44,18 @@ if (context.menuFab) {
 }
 
 if (context.menuFab) {
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 300) {
-      context.menuFab.classList.remove('hidden');
-    } else {
-      context.menuFab.classList.add('hidden');
-    }
-  });
+  const syncFloatingMenu = () => {
+    const nav = context.menuLink?.closest?.('nav') || context.menuLink;
+    const bounds = nav?.getBoundingClientRect?.();
+    const show = bounds ? window.scrollY > 0 && bounds.bottom <= 0 : window.scrollY > 300;
+    if (show) context.menuFab.classList.remove('hidden');
+    else context.menuFab.classList.add('hidden');
+  };
+  // Start hidden, then reflect restored scroll position and actual navigation visibility.
+  syncFloatingMenu();
+  for (const event of ['scroll', 'resize', 'orientationchange', 'load', 'pageshow']) {
+    window.addEventListener(event, syncFloatingMenu, {passive:true});
+  }
 }
 
 // Close X in overlay
