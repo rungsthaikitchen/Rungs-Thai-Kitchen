@@ -8,6 +8,8 @@ test('remaining dishes, prices, modifiers, extras, allergens and spice rules mat
  for(const category of old.MENU_CATEGORIES)
   category.items=category.items.filter(item=>item.id!=='papaya-salad');
  old.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id==='fish-cakes').spiceFixed=true;
+ const laab=old.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id==='laab');
+ Object.assign(laab,{modifierRequired:true,modifierMax:1,allergens:['fish','soya']});
  for(const name of ['ALLERGENS','EXTRAS','MENU_CATEGORIES','MODIFIERS'])assert.deepEqual(plain(actual[name]),plain(old[name]));
  for(const id of ['salt-chicken','salt-chips','salt-chickenchips']){
   const item=actual.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id===id);assert.ok(item,'known chilli-base dish '+id);assert.equal(item.spiceMin,1);

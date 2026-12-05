@@ -98,6 +98,11 @@ const server=http.createServer(async(req,res)=>{
   assert.ok(await page.getByRole('heading', {name: 'Authentic Thai takeaway in Morley'}).isVisible());
   assert.ok(await hero.isVisible());
   assert.equal(await page.locator('.site-header img').getAttribute('src'), 'images/hero.png');
+  const gaps=await page.evaluate(()=>{
+   const food=document.querySelector('#our-food').getBoundingClientRect(),reviews=document.querySelector('#reviews').getBoundingClientRect(),allergens=document.querySelector('#allergens').getBoundingClientRect();
+   return [reviews.top-food.bottom,allergens.top-reviews.bottom];
+  });
+  assert.ok(gaps.every(gap=>gap>=0&&gap<=40),'Homepage sections should have compact gaps: '+gaps);
   const headerLayout = await page.evaluate(() => {
    const logo = document.querySelector('.rtk-logo-link').getBoundingClientRect();
    const nav = document.querySelector('.rtk-main-nav').getBoundingClientRect();
@@ -146,6 +151,16 @@ const server=http.createServer(async(req,res)=>{
   assert.ok(await menu.locator('.menu-item-card[data-id="chicken-satay"]').getByText(/Peanut sauce.*contains peanuts/).isVisible());
   assert.ok(await menu.locator('.menu-item-card[data-id="fish-cakes"]').getByText(/Sweet chilli sauce.*contains soya, mustard/).isVisible());
   assert.ok(await menu.locator('.menu-item-card[data-id="pork-dumplings"]').getByText(/Dumpling sauce.*contains gluten/).isVisible());
+  const laab=menu.locator('.menu-item-card[data-id="laab"]');
+  const laabAdd=laab.getByRole('button',{name:/Add Laab/});
+  assert.ok(await laabAdd.isDisabled());
+  await laab.locator('select').selectOption('pork');
+  assert.ok(await laabAdd.isEnabled());
+  await laabAdd.click();
+  assert.equal(await page.evaluate(()=>window.basket[0].mods[0].id),'pork');
+  await page.evaluate(()=>{window.basket.length=0;renderOrder();});
+  assert.equal(await menu.getByText(/Default spice:/).count(),0);
+  assert.equal(await menu.getByText(/Vinegar sauce.*ask us about allergens/).count(),0);
   const fish=menu.locator('.menu-item-card[data-id="fish-cakes"]');
   await fish.getByRole('button',{name:'customise',exact:true}).click();
   assert.equal(await page.locator('#spice-wrap').isVisible(),false);

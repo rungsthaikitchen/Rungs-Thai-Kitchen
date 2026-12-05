@@ -41,7 +41,7 @@ function addCondimentNotice(container,itemId){
   const labels=condimentAllergens[sauce];
   const line=container.ownerDocument.createElement('div');
   for(const label of labels){const image=container.ownerDocument.createElement('img');image.src='/images/allergens/'+icons[label]+'.png';image.alt=label;image.className='rtk-dish-allergen';line.append(image);}
-  line.append(container.ownerDocument.createTextNode(' '+sauce+' (served separately)'+(labels.length?' contains '+labels.map(x=>x.toLowerCase()).join(', '):' — ask us about allergens')+'.'));
+  line.append(container.ownerDocument.createTextNode(' '+sauce+' (served separately)'+(labels.length?' contains '+labels.map(x=>x.toLowerCase()).join(', '):'')+'.'));
   notice.append(line);
  }
  container.append(notice);
@@ -92,7 +92,6 @@ function install({document,items,modifiers,basket,renderOrder,refreshAppliedDisc
   }
   controls.append(qtyGroup,button);
   const status=document.createElement('span');status.className='rtk-quick-status';status.setAttribute('role','status');controls.append(status);
-  if(item.spiceEnabled){const detail=document.createElement('small');detail.textContent='Default spice: '+Math.max(Math.min(3,Number(item.spiceMin)||0),Math.min(3,Math.max(0,Number(item.spiceDefault)||0)))+' / 3'+(item.spiceFixed?' · Fixed recipe':' · Customise to change');controls.append(detail);}
   const update=()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);button.disabled=!line;if(price)price.textContent=formatCurrency(line?.unitPrice??item.price);};
   select?.addEventListener('change',update);quantity.addEventListener('input',update);
   button.addEventListener('click',()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);if(!line)return;basket.push(line);renderOrder();refreshAppliedDiscountCode();status.textContent='Added '+line.qty+' × '+item.name;});
