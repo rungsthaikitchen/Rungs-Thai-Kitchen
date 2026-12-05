@@ -3334,7 +3334,8 @@ const MODIFIER_ALLERGENS = {
   pork: [],
   beef: [],
   vegetable: [],
-  prawn: ['crustaceans']
+  prawn: ['crustaceans'],
+  'battered chicken': ['gluten']
 };
 
 /**
@@ -3496,6 +3497,7 @@ function getAllergensForOrderItem(orderItem) {
 
   modifierKeys.forEach(key => {
     modifierAllergens = modifierAllergens.concat(MODIFIER_ALLERGENS[key] || []);
+    if(key==='crispy chicken' && ["rung-curry","green-curry","red-curry","massaman-curry","panang-curry"].includes(menuItemId))modifierAllergens.push('gluten');
 
     if (EXTRA_ALLERGENS[key]) {
       condimentNamesFromModifiers.push(key);
@@ -3503,6 +3505,7 @@ function getAllergensForOrderItem(orderItem) {
     }
   });
 
+  if(Array.isArray(orderItem.modifiers)&&orderItem.modifiers.some(mod=>mod?.id==='crispy-chicken-battered'))modifierAllergens.push('gluten');
   let condimentAllergensFromExtras = [];
   let condimentNamesFromExtras = [];
 
