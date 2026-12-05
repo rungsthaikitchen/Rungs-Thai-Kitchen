@@ -111,6 +111,7 @@ const server=http.createServer(async(req,res)=>{
   await page.waitForFunction(()=>document.getElementById('menu-fab').classList.contains('hidden'));
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await page.reload({waitUntil:'networkidle'});
   const checkout = page.getByRole('dialog', {name: 'Checkout', exact: true});
   const checkoutClose = checkout.getByRole('button', {name: 'Close', exact: true});
   const pageCheckout = page.locator('#open-checkout');
