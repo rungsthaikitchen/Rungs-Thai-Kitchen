@@ -10,6 +10,8 @@ test('remaining dishes, prices, modifiers, extras, allergens and spice rules mat
  old.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id==='fish-cakes').spiceFixed=true;
  const laab=old.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id==='laab');
  Object.assign(laab,{modifierRequired:true,modifierMax:1,allergens:['fish','soya']});
+ const confirmedAllergens={"veg-spring-rolls":["gluten","soya","mustard","celery","dairy"],"chicken-spring-rolls":["gluten","soya","molluscs","mustard","celery","dairy"],"fish-cakes":["fish","egg","gluten","soya","shellfish"],"pad-see-ew":["egg","soya","gluten","molluscs","celery","mustard","sesame"]};
+ for(const item of old.MENU_CATEGORIES.flatMap(c=>c.items))if(confirmedAllergens[item.id])item.allergens=confirmedAllergens[item.id];
  for(const name of ['ALLERGENS','EXTRAS','MENU_CATEGORIES','MODIFIERS'])assert.deepEqual(plain(actual[name]),plain(old[name]));
  for(const id of ['salt-chicken','salt-chips','salt-chickenchips']){
   const item=actual.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id===id);assert.ok(item,'known chilli-base dish '+id);assert.equal(item.spiceMin,1);
