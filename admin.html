@@ -3645,7 +3645,7 @@ function buildAllergenPrintRows(order) {
       <div class="ap-item">
         <div class="ap-item-name">${qty} x ${escapeHtmlSafe(itemName)}${escapeHtmlSafe(modifierSuffix)}</div>
         <div class="ap-item-allergens"><strong>Dish allergens:</strong> ${escapeHtmlSafe(dishAllergenText)}</div>
-        ${normaliseKey(item.item_id) === "fish-cakes" ? '<div class="ap-item-allergens"><strong>Packaging warning:</strong> May contain wheat (gluten).</div>' : ""}
+        ${normaliseKey(item.item_id) === "fish-cakes" ? '<div class="ap-item-allergens">May contain wheat (gluten).</div>' : ""}
         ${condimentHtml}
       </div>
     `;

@@ -38,7 +38,7 @@ function addCondimentNotice(container,itemId){
  if(itemId==='fish-cakes'){
   const notice=container.ownerDocument.createElement('p');notice.className='rtk-precaution-notice';
   const icon=container.ownerDocument.createElement('img');icon.src='/images/allergens/gluten.png';icon.alt='Gluten (may contain wheat)';icon.className='rtk-dish-allergen';
-  notice.append(icon,container.ownerDocument.createTextNode(' May contain wheat (gluten) — packaging warning.'));container.append(notice);
+  notice.append(icon,container.ownerDocument.createTextNode(' May contain wheat (gluten).'));container.append(notice);
  }
  const sauces=starterCondiments[itemId];
  if(!sauces)return;

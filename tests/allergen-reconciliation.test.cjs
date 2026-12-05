@@ -14,4 +14,4 @@ test('sweet chilli sauce retains its separate soya and mustard declaration',()=>
  assert.match(html,/'sweet chilli sauce': \['soya','mustard'\]/);
  assert.ok(!receipt['fried-prawns'].includes('mustard'));assert.ok(!receipt['fish-cakes'].includes('mustard'));
 });
-test('Fish Cake wheat is precautionary and egg is no longer declared',()=>{assert.deepEqual(Array.from(receipt['fish-cakes']),['fish','soya','crustaceans']);assert.match(html,/Packaging warning:<\/strong> May contain wheat \(gluten\)/);const ui=fs.readFileSync(require.resolve('../customer-menu-enhancements.js'),'utf8');assert.match(ui,/May contain wheat \(gluten\) — packaging warning/);});
+test('Fish Cake wheat is precautionary and egg is no longer declared',()=>{assert.deepEqual(Array.from(receipt['fish-cakes']),['fish','soya','crustaceans']);assert.match(html,/May contain wheat \(gluten\)/);const ui=fs.readFileSync(require.resolve('../customer-menu-enhancements.js'),'utf8');assert.match(ui,/May contain wheat \(gluten\)/);assert.doesNotMatch(ui,/packaging warning/i);});
