@@ -64,7 +64,6 @@ if (Array.isArray(item.allowedExtras)) {
       }
 	  const defaultSpice = (typeof item.spiceDefault === 'number') ? item.spiceDefault : 0;
 	  (0, context.buildSpiceSelector)(!!item.spiceEnabled && !item.spiceFixed, defaultSpice, item.spiceMin, item.spiceNote);
-      if(item.spiceFixed) context.currentSpice = defaultSpice;
       const fixedSpiceNote = document.getElementById('fixed-spice-note');
       if(fixedSpiceNote) fixedSpiceNote.hidden = !item.spiceFixed;
 
@@ -129,7 +128,7 @@ function bindControls(){
 		unitPrice,
 		qty,
 		img: item.img || '',
-		spice: context.currentSpice ?? null,
+		spice: item.spiceFixed ? item.spiceDefault : (context.currentSpice ?? null),
         ...(itemNote?{item_note:itemNote}:{})
 	  });
 
