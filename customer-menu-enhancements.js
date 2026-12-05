@@ -43,6 +43,8 @@ function install({document,items,modifiers,basket,renderOrder,refreshAppliedDisc
   const allowed=Array.isArray(item.allowedModifiers)?item.allowedModifiers:[];
   if(item.modifiersMulti||Number(item.modifierMax)>1||(allowed.length&&!item.modifierRequired)||(item.modifierRequired&&!allowed.length))continue;
   const controls=document.createElement('div');controls.className='rtk-quick-add';
+  // The existing card-level customisation delegate must not see clicks on quick controls.
+  controls.addEventListener('click',event=>event.stopPropagation());
   let select;
   const quantity=document.createElement('input');quantity.type='number';quantity.min='1';quantity.max='99';quantity.step='1';quantity.value='1';quantity.setAttribute('aria-label','Quantity of '+item.name);
   const button=document.createElement('button');button.type='button';button.className='btn rtk-quick-add-button';button.textContent='Add';button.setAttribute('aria-label','Add '+item.name);

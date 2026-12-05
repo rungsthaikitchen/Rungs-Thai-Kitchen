@@ -135,6 +135,7 @@ const server=http.createServer(async(req,res)=>{
   const riceCard=menu.locator('.menu-item-card[data-id="jasmine-rice"]');
   await riceCard.getByRole('button',{name:/Add Jasmine Rice/}).click();
   await page.waitForFunction(()=>window.basket.length===1);
+  assert.equal(await page.locator('#modal').isVisible(),false,'Quick add must not open the customise dialogue');
   assert.equal(await page.evaluate(()=>window.basket[0].itemId),'jasmine-rice');
   await page.evaluate(()=>{window.basket.length=0;renderOrder();});
   const greenCard=menu.locator('.menu-item-card[data-id="green-curry"]');
