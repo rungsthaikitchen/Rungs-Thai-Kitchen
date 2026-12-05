@@ -108,7 +108,7 @@ const server=http.createServer(async(req,res)=>{
   assert.ok(headerLayout.height <= 165, 'Mobile header is too tall: ' + headerLayout.height);
   const headerGap = await page.evaluate(() => document.querySelector('.rtk-hero').getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom);
   assert.ok(headerGap >= 0 && headerGap <= 36, 'Unexpected header-to-hero gap: ' + headerGap);
-  assert.equal(await page.locator('#rtk-hero-video').getAttribute('src'), 'Videos/stirfry-hero-mobile.mp4');
+  assert.equal(await page.locator('#rtk-hero-video').getAttribute('src'), 'Videos/stirfry-hero-portrait.mp4');
   await hero.press('Enter');
   await page.locator('#menu-overlay').waitFor({state: 'visible'});
   assert.equal(await page.locator(':focus').getAttribute('id'), 'menu-overlay-close');
@@ -125,6 +125,7 @@ const server=http.createServer(async(req,res)=>{
   const categories = menu.getByRole('navigation', {name: 'Menu categories'});
   await categories.getByRole('link', {name: 'Curries', exact: true}).press('Enter');
   assert.equal(await page.locator(':focus').textContent(), 'Curry');
+  assert.equal(await categories.getByRole('link',{name:'Curries',exact:true}).getAttribute('aria-current'),'location');
 
   const search = menu.locator('#menu-search-input');
   await search.fill('jasmine rice');
@@ -143,6 +144,8 @@ const server=http.createServer(async(req,res)=>{
   await greenCard.locator('select').selectOption('chicken');
   assert.ok(await greenCard.getByRole('button',{name:/Add Green Curry/}).isEnabled());
   assert.ok(await menu.locator('.menu-item-card[data-id="chicken-satay"]').getByText(/Peanut sauce.*contains peanuts/).isVisible());
+  assert.ok(await menu.locator('.menu-item-card[data-id="fish-cakes"]').getByText(/Sweet chilli sauce.*contains soya, mustard/).isVisible());
+  assert.ok(await menu.locator('.menu-item-card[data-id="pork-dumplings"]').getByText(/Dumpling sauce.*contains gluten/).isVisible());
   const fish=menu.locator('.menu-item-card[data-id="fish-cakes"]');
   await fish.getByRole('button',{name:'customise',exact:true}).click();
   assert.equal(await page.locator('#spice-wrap').isVisible(),false);
@@ -184,6 +187,7 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(desktopMenu.columns,2);
   assert.ok(desktopMenu.priceAtTop);
   assert.equal(await basket.locator('.rtk-basket-unit').first().isVisible(),false);
+  assert.ok(await basket.locator('#menu-basket-subtotal-row').isVisible());
   assert.ok(await basket.getByText('Special instructions: No onions <please>',{exact:true}).isVisible());
   await page.setViewportSize({width:390,height:844});
   const unit = await basketTotal.textContent();

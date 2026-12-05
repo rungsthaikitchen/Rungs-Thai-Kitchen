@@ -12,13 +12,38 @@ function decorateAllergens(container){
   image.src='/images/allergens/'+file+'.png';image.alt=label;image.title=label;image.className='rtk-dish-allergen';span.replaceChildren(image);
  }
 }
+// These sauce names and declared allergens mirror the existing ticket and allergen receipt mappings.
+const condimentAllergens={
+ 'Peanut sauce':['Peanuts'],
+ 'Sweet chilli sauce':['Soya','Mustard'],
+ 'Dumpling sauce':['Gluten (Cereals)','Soya'],
+ 'Vinegar sauce':[],
+ 'Jaew sauce':[]
+};
+const starterCondiments={
+ 'chicken-satay':['Peanut sauce','Vinegar sauce'],
+ 'prawn-crackers':['Sweet chilli sauce'],
+ 'veg-spring-rolls':['Sweet chilli sauce'],
+ 'chicken-spring-rolls':['Sweet chilli sauce'],
+ 'pork-dumplings':['Dumpling sauce'],
+ 'fried-tofu':['Sweet chilli sauce'],
+ 'fish-cakes':['Sweet chilli sauce'],
+ 'moo-ping':['Jaew sauce'],
+ 'fried-prawns':['Sweet chilli sauce']
+};
 function addCondimentNotice(container,itemId){
  if(!container)return;
  container.querySelector('.rtk-condiment-notice')?.remove();
- if(itemId!=='chicken-satay')return;
- const notice=container.ownerDocument.createElement('p');notice.className='rtk-condiment-notice';
- const image=container.ownerDocument.createElement('img');image.src='/images/allergens/peanut.png';image.alt='Peanuts';image.className='rtk-dish-allergen';
- notice.append(image,container.ownerDocument.createTextNode(' Peanut sauce (served separately) contains peanuts.'));
+ const sauces=starterCondiments[itemId];
+ if(!sauces)return;
+ const notice=container.ownerDocument.createElement('div');notice.className='rtk-condiment-notice';
+ for(const sauce of sauces){
+  const labels=condimentAllergens[sauce];
+  const line=container.ownerDocument.createElement('div');
+  for(const label of labels){const image=container.ownerDocument.createElement('img');image.src='/images/allergens/'+icons[label]+'.png';image.alt=label;image.className='rtk-dish-allergen';line.append(image);}
+  line.append(container.ownerDocument.createTextNode(' '+sauce+' (served separately)'+(labels.length?' contains '+labels.map(x=>x.toLowerCase()).join(', '):' — ask us about allergens')+'.'));
+  notice.append(line);
+ }
  container.append(notice);
 }
 // Explicit protein choice; no automatic paid extras or spice changes.
@@ -38,7 +63,7 @@ function install({document,items,modifiers,basket,renderOrder,refreshAppliedDisc
   const item=items.get(card.dataset.id);if(!item)continue;
   const main=card.querySelector('.menu-card-main'),bottom=card.querySelector('.menu-card-bottom');
   decorateAllergens(main);
-  if(item.id==='chicken-satay')addCondimentNotice(main,item.id);
+  addCondimentNotice(main,item.id);
   if(!bottom||card.querySelector('.rtk-quick-add'))continue;
   const price=bottom.querySelector('.price');
   const title=main.querySelector('.menu-card-title');

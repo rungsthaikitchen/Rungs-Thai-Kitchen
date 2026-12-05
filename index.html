@@ -2610,7 +2610,7 @@ body.overlay-open {
     gap: 3px;
     min-width: 0;
     min-height: 360px;
-    background: #080b13;
+    background: #d7bda7;
   }
   .rtk-hero-media img, .rtk-hero-media video {
     display: block;
@@ -2641,7 +2641,7 @@ body.overlay-open {
     --rtk-ink: #5f3820;
     --rtk-border: #ead8cc;
     --rtk-surface: #fffaf6;
-    --rtk-order: linear-gradient(135deg, #b73813, #a94b00);
+    --rtk-order: linear-gradient(90deg, #ce400d, #e77b00);
     --rtk-checkout: linear-gradient(135deg, #1b5e20, #2e7d32);
   }
   body { background: linear-gradient(180deg, #fff8f2 0%, #fbeee8 100%); }
@@ -2658,8 +2658,8 @@ body.overlay-open {
     color: #fff;
     border-radius: 999px;
   }
-  .rtk-hero { background: #242424; }
-  .rtk-hero-copy p { color: #fff8f2; }
+  .rtk-hero { background: #ead7c4; }
+  .rtk-hero-copy p { color: #593e2e; }
   #hero-order-now,
   #menu-list .menu-card-bottom .btn-accent,
   #modal-add {
@@ -2954,6 +2954,39 @@ body.overlay-open {
 @media(min-width:850px) and (max-width:1120px){#menu-list .popup-items-grid{grid-template-columns:1fr}}
 @media(max-width:849px){#menu-list .menu-card-thumb-wrap img{width:78px;height:78px}#menu-list .menu-item-card{gap:10px;padding:12px}#menu-overlay .menu-sheet{max-height:90vh}}
 </style>
+<style>
+/* Warm orange gradient and lighter hero, in the original refactor style. */
+.rtk-hero #rtk-hero-title{color:#4b3023}
+.rtk-hero #hero-order-now{border-color:transparent;border-radius:999px;font-size:1.17rem}
+#modal-add{font-size:1.17rem}
+.rtk-hero #hero-order-now:focus-visible{outline-color:#4b3023}
+.rtk-hero-media video{object-fit:contain;background:#d7bda7}
+#menu-fab{left:0;right:0;width:min(624px,calc(100% - 150px));height:62px;margin:0 auto;bottom:18px;border:0;border-radius:999px;box-shadow:0 8px 22px rgba(185,63,13,.28);font-weight:800}
+#backToTop,#backToTop:hover{background:var(--rtk-order);color:white;border-radius:16px;box-shadow:0 5px 18px rgba(185,63,13,.25)}
+#backToTop{bottom:20px}
+#menu-category-nav{background:#fffcf9}
+#menu-category-nav a{background:#fff3f1;border-color:#f1d2ca;color:#46322d;min-height:40px}
+#menu-category-nav a:hover{background:#ffe6e2}
+#menu-category-nav a[aria-current="location"]{background:#c82f38;border-color:#c82f38;color:white}
+.rtk-condiment-notice{margin:6px 0;font-size:.8rem}
+.rtk-condiment-notice>div{margin-top:4px;line-height:1.45}
+.rtk-condiment-notice .rtk-dish-allergen{width:24px;height:24px;margin-right:3px}
+#menu-basket-subtotal-row{display:none}
+@media(min-width:850px){
+ #menu-basket{padding:14px}
+ #menu-basket summary{justify-content:flex-start;gap:6px;min-height:35px;font-size:1.03rem}
+ #menu-basket-total{display:none}
+ #menu-basket-items .order-row{font-size:.84rem;line-height:1.35;border:0;padding:6px 0;gap:2px}
+ #menu-basket-items .rtk-basket-title{font-size:.84rem;font-weight:650!important;color:#262a37}
+ #menu-basket-items .rtk-basket-title>span.muted{display:block;font-weight:400;font-size:.78rem}
+ #menu-basket-items .rtk-basket-right>div:first-child{font-weight:400!important;font-size:.8rem;color:#6b7280}
+ #menu-basket-items .rtk-basket-controls{font-size:.76rem}
+ #menu-basket-items [data-action]{min-height:30px}
+ #menu-basket-subtotal-row{display:flex;justify-content:space-between;gap:10px;padding-top:12px;margin-top:12px;border-top:1px solid #ead8cc;font-size:.94rem}
+ #menu-basket-subtotal{color:#267b37;font-size:1.05rem}
+}
+@media(max-width:849px){#menu-fab{width:calc(100% - 94px);left:auto;right:12px;bottom:12px;margin:0;height:52px;font-size:1.17rem}#backToTop{bottom:12px;width:48px;height:48px;left:12px}}
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -3081,8 +3114,8 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
           <img class="rtk-hero-side" src="images/hero/fresh.png" alt="Fresh Thai ingredients" loading="lazy">
           <video id="rtk-hero-video" controls muted loop playsinline preload="none"
                  poster="images/padthai.jpg" aria-label="Chef Rung cooking fresh Thai food"
-                 data-desktop-src="Videos/stirfry-hero.mp4"
-                 data-mobile-src="Videos/stirfry-hero-mobile.mp4"></video>
+                 data-desktop-src="Videos/stirfry-hero-portrait.mp4"
+                 data-mobile-src="Videos/stirfry-hero-portrait.mp4"></video>
           <img class="rtk-hero-side" src="images/hero/yum-beef.png" alt="Thai beef salad" loading="lazy">
         </div>
       </section>
@@ -3837,6 +3870,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 			>
 			  Proceed to checkout
 			</button>
+              <div id="menu-basket-subtotal-row"><span>Subtotal</span><strong id="menu-basket-subtotal">£0.00</strong></div>
               </aside>
             </div>
 		  </div>
@@ -3845,7 +3879,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
   <span class="fab-main">View Menu & Place Order</span>
 </button>
 
-		<button id="menu-fab" class="menu-fab hidden" type="button" aria-label="Open menu">Menu</button>
+		
 		
 		<link
   rel="stylesheet"
@@ -3908,7 +3942,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 <script src="/customer-delivery-quotes.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>
 <script src="/customer-interactions.js?v=customisation-escape-20261128"></script>
-<script src="/customer-menu-enhancements.js?v=menu-layout-20261205"></script>
+<script src="/customer-menu-enhancements.js?v=menu-polish-20261205"></script>
 <script src="/customer-menu-basket.js?v=dish-ordering-20261205"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -3931,6 +3965,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const quantity=row.querySelector('[data-action="inc"]')?.previousElementSibling?.textContent;
         const left=row.firstElementChild, right=row.lastElementChild;
         const text=left?.lastElementChild, title=text?.firstElementChild, unit=text?.children[1];
+        title?.classList.add('rtk-basket-title');
         if(title&&quantity){const prefix=document.createElement('span');prefix.className='rtk-basket-qty-prefix';prefix.textContent=quantity+' × ';title.prepend(prefix);}
         unit?.classList.add('rtk-basket-unit');
         right?.classList.add('rtk-basket-right');
@@ -3948,6 +3983,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 0);
     count.textContent = '(' + quantity + (quantity === 1 ? ' item)' : ' items)');
     total.textContent = sourceTotal.textContent;
+    document.getElementById('menu-basket-subtotal').textContent=sourceTotal.textContent;
     if (focused) {
       const replacement = focused.dataset.action === 'remove' ? null :
         items.querySelector('[data-action="' + focused.dataset.action + '"][data-idx="' + focused.dataset.idx + '"]');
@@ -3983,18 +4019,33 @@ document.addEventListener('DOMContentLoaded', () => {
     link.textContent = shorterNames[heading.textContent] || heading.textContent;
     link.addEventListener('click', event => {
       event.preventDefault();
+      setActive(link);
       heading.focus({preventScroll: true});
       heading.scrollIntoView({block: 'start', inline: 'nearest'});
     });
     nav.appendChild(link);
     return {section, link, cards: [...section.querySelectorAll('.menu-item-card')]};
   });
+  function setActive(active) {
+    for(const {link} of categories){if(link===active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}
+  }
+  const sheet=nav.closest('.menu-sheet');
+  function syncActive(){
+    const visible=categories.filter(c=>!c.link.hidden&&!c.section.hidden);
+    if(!visible.length){setActive(null);return;}
+    const threshold=nav.getBoundingClientRect().bottom+25;
+    const active=visible.filter(c=>c.section.getBoundingClientRect().top<=threshold).at(-1)||visible[0];
+    setActive(active.link);
+  }
+  sheet?.addEventListener('scroll',syncActive,{passive:true});
+  setActive(categories[0]?.link);
   search.addEventListener('input', () => {
     for (const {section, link, cards} of categories) {
       const hasMatches = cards.some(card => card.style.display !== 'none');
       section.hidden = !hasMatches;
       link.hidden = !hasMatches;
     }
+    syncActive();
   });
 });
 </script>
