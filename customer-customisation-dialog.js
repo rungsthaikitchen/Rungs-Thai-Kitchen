@@ -13,6 +13,8 @@ function openCustomiseById(itemId) {
 
   if (context.modal.style.display !== 'flex') dishOpener = document.activeElement;
   context.currentItem = item;
+  const noteInput = document.getElementById("item-note");
+  if(noteInput)noteInput.value="";
   context.selectedMods.clear();
   context.selectedExtras = [];
 
@@ -56,8 +58,14 @@ if (Array.isArray(item.allowedExtras)) {
 		context.modalAllWrap.style.display = 'none';
 	  }
 
+	  if(window.RTKMenuEnhancements){
+        window.RTKMenuEnhancements.decorateAllergens(context.modalAll);
+        window.RTKMenuEnhancements.addCondimentNotice(context.modalAllWrap,item.id);
+      }
 	  const defaultSpice = (typeof item.spiceDefault === 'number') ? item.spiceDefault : 0;
-	  (0, context.buildSpiceSelector)(!!item.spiceEnabled, defaultSpice, item.spiceMin, item.spiceNote);
+	  (0, context.buildSpiceSelector)(!!item.spiceEnabled && !item.spiceFixed, defaultSpice, item.spiceMin, item.spiceNote);
+      const fixedSpiceNote = document.getElementById('fixed-spice-note');
+      if(fixedSpiceNote) fixedSpiceNote.hidden = !item.spiceFixed;
 
 	  context.modal.style.display = 'flex';
 	  document.getElementById('modal-close')?.focus?.();
@@ -112,6 +120,7 @@ function bindControls(){
 	}
 	const itemId = item.id;
 
+	  const itemNote = document.getElementById("item-note")?.value?.trim().slice(0,500);
 	  context.basket.push({
 		name: item.name,
 		itemId: item.id,
@@ -119,7 +128,8 @@ function bindControls(){
 		unitPrice,
 		qty,
 		img: item.img || '',
-		spice: context.currentSpice ?? null
+		spice: item.spiceFixed ? item.spiceDefault : (context.currentSpice ?? null),
+        ...(itemNote?{item_note:itemNote}:{})
 	  });
 
 	  closeModal();

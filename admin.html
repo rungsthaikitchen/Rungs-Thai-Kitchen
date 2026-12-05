@@ -1690,6 +1690,7 @@ function buildDetailsHTML(o) {
           <div>
             <div><strong>${item.name}</strong> × ${item.qty}${spice}</div>
             ${modsFrag}
+            ${item.item_note ? `<div class="small muted">Special instructions: ${escapeHtmlSafe(item.item_note)}</div>` : ""}
           </div>
         </div>
         <div><strong>${fmtMoney(Number(item.unit_price) * Number(item.qty))}</strong></div>
@@ -2059,8 +2060,9 @@ const itemsHtml = PRINT_CATEGORY_ORDER
             ? `<div class="item-mod">- Spice: ${escapeHtml(it.spice)}</div>`
             : "";
 
-        const itemNotesHtml = it.notes
-          ? `<div class="item-mod">- Note: ${escapeHtml(it.notes)}</div>`
+        const itemNote = it.item_note || it.notes;
+        const itemNotesHtml = itemNote
+          ? `<div class="item-mod">- Note: ${escapeHtml(itemNote)}</div>`
           : "";
 
         const condiments =
@@ -3272,16 +3274,19 @@ toggleBtn.addEventListener('click', () => {
    ALLERGEN PRINT HELPERS
    ========================================================= */
 const ADMIN_ALLERGEN_LOOKUP = {
-  'veg-spring-rolls': ['dairy','gluten', 'soya','mustard','celery'],
-  'chicken-satay': ['peanuts','soya','mustard'],
+  'salt-chicken': ['soya','gluten','molluscs'],
+  'salt-chickenchips': ['soya','gluten','molluscs'],
+  'salt-chips': ['soya','gluten','molluscs'],
+  'veg-spring-rolls': ['dairy','gluten','soya','mustard','celery'],
+  'chicken-satay': ['soya','mustard'],
   'prawn-crackers': ['crustaceans','gluten'],
   'moo-ping': ['fish','soya','dairy'],
-  'chicken-spring-rolls': ['dairy','gluten', 'soya','molluscs','mustard','celery'],
+  'chicken-spring-rolls': ['dairy','gluten','soya','molluscs','mustard','celery'],
   'fried-tofu': ['soya','peanuts'],
-  'fish-cakes': ['fish','egg','gluten','soya','mustard'],
+  'fish-cakes': ['fish','soya','crustaceans'],
   'pork-dumplings': ['gluten','soya','sesame'],
-  'fried-prawns': ['crustaceans','gluten','soya','mustard'],
-  'thai-sausage': [],
+  'fried-prawns': ['crustaceans','gluten'],
+  'thai-sausage': ['peanuts'],
   'spare-ribs': ['soya','gluten','molluscs','sesame'],
   'tom-yum': ['fish','soya','dairy'],
   'tom-kha': ['fish','soya'],
@@ -3293,7 +3298,7 @@ const ADMIN_ALLERGEN_LOOKUP = {
   'rung-curry': ['gluten','celery','mustard'],
   'green-curry': [],
   'red-curry': [],
-  'massaman-curry': [],
+  'massaman-curry': ['peanuts'],
   'panang-curry': [],
   'stir-crispy': ['soya','gluten','molluscs'],
   'stir-basil': ['soya','gluten','molluscs'],
@@ -3337,6 +3342,8 @@ const MODIFIER_ALLERGENS = {
  * you can extend this later.
  */
 const ITEM_DEFAULT_CONDIMENTS = {
+  'prawn-crackers': ['sweet chilli sauce'],
+  'fried-tofu': ['sweet chilli sauce'],
   'veg-spring-rolls': ['sweet chilli sauce'],
   'chicken-spring-rolls': ['sweet chilli sauce'],
   'chicken-satay': ['peanut sauce','vinegar sauce'],
@@ -3638,6 +3645,7 @@ function buildAllergenPrintRows(order) {
       <div class="ap-item">
         <div class="ap-item-name">${qty} x ${escapeHtmlSafe(itemName)}${escapeHtmlSafe(modifierSuffix)}</div>
         <div class="ap-item-allergens"><strong>Dish allergens:</strong> ${escapeHtmlSafe(dishAllergenText)}</div>
+        ${normaliseKey(item.item_id) === "fish-cakes" ? '<div class="ap-item-allergens">May contain wheat (gluten).</div>' : ""}
         ${condimentHtml}
       </div>
     `;

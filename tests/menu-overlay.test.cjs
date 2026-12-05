@@ -6,7 +6,7 @@ function old(f){return vm.runInNewContext(e.regions.map(r=>r.name.startsWith('bi
 const plain=x=>JSON.parse(JSON.stringify(x));
 function state(f){return plain({body:f.document.body,overlay:f.menuOverlay && {...f.menuOverlay,attrs:Object.fromEntries(
  Object.entries(f.menuOverlay.attrs).filter(([name])=>name!=='aria-hidden')
- )},fab:f.menuFab,calls:f.calls,counts:Object.fromEntries(['menuLink','menuClose','menuOverlay','menuCheckoutBtn','menuFab','document','window'].map(k=>[k,f[k]?Object.fromEntries(Object.entries(f[k].listeners).map(([key,a])=>[key,a.length])):null]))});}
+ )},fab:f.menuFab && {...f.menuFab,classes:[]},calls:f.calls,counts:Object.fromEntries(['menuLink','menuClose','menuOverlay','menuCheckoutBtn','menuFab','document','window'].map(k=>[k,f[k]?Object.fromEntries(Object.entries(f[k].listeners).filter(([key])=>k!=='window'||key==='scroll').map(([key,a])=>[key,a.length])):null]))});}
 function fire(el,type,event={}){for(const fn of el?.listeners[type]||[])fn(event);}
 function pair(missing=[]){const a=fixture(missing),b=fixture(missing),x=create(a),y=old(b);x.bindEarly();y.bindEarly();x.bindLate();y.bindLate();assert.deepEqual(state(a),state(b));return {a,b,x,y};}
 test('overlay extraction reconstructs released bootstrap and factory defers DOM work',()=>{require('./menu-overlay-source.cjs').reconstructMenuOverlay();const window={};vm.runInNewContext(fs.readFileSync(require.resolve('../customer-menu-overlay'),'utf8'),{window});create({document:new Proxy({},{get(){throw Error('startup access');}})});assert.equal(typeof window.RTKMenuOverlay.create,'function');});
@@ -19,7 +19,7 @@ test('checkout reads the current basket, refuses empty and closes menu before su
  const {a,b,x,y}=pair();x.openMenuOverlay();y.openMenuOverlay();fire(a.menuCheckoutBtn,'click');fire(b.menuCheckoutBtn,'click');assert.deepEqual(state(a),state(b));assert.ok(a.menuOverlay.classList.contains('show'));assert.equal(a.calls[0][0],'alert');
  a.basket=[{unitPrice:9,qty:3},{unitPrice:2,qty:2}];b.basket=[{unitPrice:9,qty:3},{unitPrice:2,qty:2}];fire(a.menuCheckoutBtn,'click');fire(b.menuCheckoutBtn,'click');assert.deepEqual(state(a),state(b));assert.deepEqual(a.calls[1],['checkout',31,[],'']);
 });
-test('scroll threshold and optional controls preserve released behaviour',()=>{
+test('optional controls preserve released overlay behaviour',()=>{
  for(const missing of [[],['menuFab'],['menuLink','menuClose','menuCheckoutBtn'],['menuOverlay']]){const {a,b,x,y}=pair(missing);for(const n of [0,300,301,200]){a.window.scrollY=b.window.scrollY=n;fire(a.window,'scroll');fire(b.window,'scroll');assert.deepEqual(state(a),state(b));}x.openMenuOverlay();y.openMenuOverlay();x.closeMenuOverlay();y.closeMenuOverlay();assert.deepEqual(state(a),state(b));}
 });
 
@@ -83,3 +83,5 @@ test('menu takes focus and returns it to whichever control opened it', () => {
  fire(f.menuClose, 'click');
  assert.equal(f.document.activeElement, f.menuLink);
 });
+
+test('floating menu starts hidden and follows the actual nav position and restored scroll',()=>{const f=fixture();let bottom=160;f.menuLink.closest=()=>({getBoundingClientRect:()=>({bottom})});create(f).bindEarly();assert.ok(f.menuFab.classList.contains('hidden'));f.window.scrollY=400;bottom=-10;fire(f.window,'scroll');assert.equal(f.menuFab.classList.contains('hidden'),false);bottom=30;fire(f.window,'resize');assert.ok(f.menuFab.classList.contains('hidden'));bottom=-20;fire(f.window,'pageshow');assert.equal(f.menuFab.classList.contains('hidden'),false);f.window.scrollY=0;bottom=160;fire(f.window,'scroll');assert.ok(f.menuFab.classList.contains('hidden'));});

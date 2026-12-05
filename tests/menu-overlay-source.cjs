@@ -2,8 +2,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function reconstructMenuOverlay(root=path.join(__dirname,'..')){
  const e=JSON.parse(fs.readFileSync(path.join(root,'MENU-OVERLAY-EXTRACTION-2026-11-25.json'),'utf8'));
- const module=fs.readFileSync(path.join(root,'customer-menu-overlay.js'),'utf8');
+ const module=require('node:child_process').execFileSync('git',['show','cf68285eaea2f58c7f6d8b0a27afae50f3415e9c:customer-menu-overlay.js'],{cwd:root,encoding:'utf8'});
  const extractionModule=module
+  .replace("  // Homepage order shortcut uses the same overlay and focus restoration.\n  document.getElementById?.('hero-order-now')?.addEventListener('click', event => {\n    openMenuOverlay(event.currentTarget);\n  });\n", '')
   .replaceAll("!e.defaultPrevented && !e.repeat && document.getElementById?.('modal')?.style.display !== 'flex' && ", '')
   .replace('let menuOpener;\n\n', '')
   .replace('openMenuOverlay(trigger = document.activeElement)', 'openMenuOverlay()')
