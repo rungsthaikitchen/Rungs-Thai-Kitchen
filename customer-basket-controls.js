@@ -58,6 +58,9 @@ function renderOrder(){
 			  <div class="muted small">Unit: ${(0, context.formatCurrency)(row.unitPrice)}</div>
 			`;
 
+            if(row.item_note){
+              const note=document.createElement("div");note.className="muted small";note.textContent="Special instructions: "+row.item_note;text.appendChild(note);
+            }
 			const right = document.createElement('div');
 			right.style.textAlign = 'right';
 			right.innerHTML = `

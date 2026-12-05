@@ -2901,6 +2901,20 @@ body.overlay-open {
 
 
 </style>
+<style>
+.rtk-dish-allergen{width:30px;height:30px;object-fit:contain;vertical-align:middle}
+.rtk-condiment-notice{font-size:.88rem;color:#5f3820;line-height:1.5}
+.rtk-quick-add{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.rtk-quick-add select{width:100%;min-height:44px;border:1px solid #ead8cc;border-radius:8px;padding:8px;background:white;color:#252525}
+.rtk-quick-quantity{display:flex;align-items:center;gap:3px}
+.rtk-quick-quantity input{width:56px;min-height:44px;text-align:center;border:1px solid #ead8cc;border-radius:8px}
+.rtk-quick-quantity button,.rtk-quick-add-button{min-height:44px;min-width:44px}
+.rtk-quick-add-button{background:#2e7d32;color:#fff;font-weight:800}
+.rtk-quick-add-button:disabled{opacity:.5}
+.rtk-quick-status{font-size:.8rem;color:#1b5e20;flex-basis:100%}
+.rtk-quick-add small{flex-basis:100%}
+#item-note{display:block;width:100%;box-sizing:border-box;min-height:88px;margin-top:6px;border:1px solid #d6c9bf;border-radius:9px;padding:10px;font:inherit}
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -3131,7 +3145,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
   <h3 style="margin-bottom:10px">Allergen Information</h3>
 
   <p class="muted">
-    We use the standard UK allergen categories to help identify ingredients commonly associated with each dish.
+    We use the standard UK allergen categories to help identify ingredients commonly associated with each dish. Protein choices, extras and accompanying sauces may introduce additional allergens.
     If you have a food allergy or intolerance, please contact us before ordering, as food is prepared in a kitchen
     where allergens are present.
   </p>
@@ -3368,7 +3382,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
       <div style="margin-top:12px">
         <div class="small">Modifiers (protein / extras)</div>
         <div id="mods" class="mods"></div>
-        <div id="mod-required-note" class="mod-required-note">Please choose a protein/veg option. If you would like any changes made to the dish, please suggest in the checkout comments.</div>
+        <div id="mod-required-note" class="mod-required-note">Please choose a protein/veg option. You can add special instructions below.</div>
         <div id="mod-limit-note" class="mod-limit-note"></div>
       </div>
 	  
@@ -3389,6 +3403,11 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
         <div id="spice-buttons" class="spice-buttons"></div>
       </div>
 
+      <div id="dish-instructions" style="margin-top:12px">
+        <label for="item-note"><strong>Special instructions (optional)</strong></label>
+        <textarea id="item-note" maxlength="500" placeholder="e.g. No onions"></textarea>
+        <p class="muted small">Dish-specific requests only. For an allergy or intolerance, please contact us before ordering; a note is not confirmation that we can accommodate it.</p>
+      </div>
       <div class="totals" style="margin-top:12px">
         <div class="muted small">Unit price</div>
         <div id="unit-price" style="font-weight:800">£0.00</div>
@@ -3839,17 +3858,18 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 
 <script src="/customer-menu-catalogue.js?v=menu-catalogue-20261128-som-tam"></script>
 <script src="/customer-menu-rendering.js?v=menu-rendering-20261124"></script>
-<script src="/customer-basket-controls.js?v=reviewed-basket-20261125"></script>
+<script src="/customer-basket-controls.js?v=dish-ordering-20261205"></script>
 <script src="/customer-customisation-pricing.js?v=customisation-pricing-20261124"></script>
 <script src="/customer-customisation-selectors.js?v=customisation-selectors-20261124"></script>
-<script src="/customer-customisation-dialog.js?v=customisation-escape-20261128"></script>
+<script src="/customer-customisation-dialog.js?v=dish-ordering-20261205"></script>
 <script src="/customer-order-success-compat.js?v=order-success-compat-20261125"></script>
 <script src="/customer-menu-overlay.js?v=hero-order-20261204"></script>
 <script src="/customer-page-controls.js?v=page-controls-20261125"></script>
 <script src="/customer-delivery-quotes.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>
 <script src="/customer-interactions.js?v=customisation-escape-20261128"></script>
-<script src="/customer-menu-basket.js?v=customer-interactions-20261125"></script>
+<script src="/customer-menu-enhancements.js?v=dish-ordering-20261205"></script>
+<script src="/customer-menu-basket.js?v=dish-ordering-20261205"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const source = document.getElementById('order-list');
@@ -4032,7 +4052,7 @@ function updateHeaderVar() {
 
 <script src="/customer-checkout-availability.js?v=checkout-controllers-20261119"></script>
 <script src="/customer-checkout-dialog.js?v=checkout-accessibility-20261130"></script>
-<script src="/customer-checkout-submission.js?v=legacy-contact-review"></script>
+<script src="/customer-checkout-submission.js?v=dish-ordering-20261205"></script>
 <script src="/customer-checkout-pricing.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-service.js?v=checkout-service-20261124"></script>
 <script src="/customer-checkout-display.js?v=delivery-address-20261204"></script>

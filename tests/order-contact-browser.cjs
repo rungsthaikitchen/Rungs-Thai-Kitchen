@@ -42,7 +42,7 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(500);res.end('Unexpected Master Wok request');return;
  }
  if(u.pathname==='/api/service-state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({effective_service_state:{mode:'normal',capacity_throttle:0}}));return;}
- if(['/customer-checkout-loyalty-phone.js','/customer-checkout-events.js','/customer-checkout-time-eligibility.js','/customer-legacy-kitchen-schedule.js','/customer-legacy-kitchen-allocator.js','/customer-interactions.js','/customer-checkout-reset.js','/customer-delivery-quotes.js','/customer-page-controls.js','/customer-menu-overlay.js','/customer-order-success-compat.js','/customer-customisation-dialog.js','/customer-customisation-selectors.js','/customer-customisation-pricing.js','/customer-basket-controls.js','/customer-menu-rendering.js','/customer-menu-catalogue.js','/customer-menu-basket.js','/customer-checkout-availability.js','/customer-checkout-dialog.js','/customer-checkout-submission.js','/customer-checkout-pricing.js','/customer-checkout-confirmation.js','/customer-checkout-customer-data.js','/customer-checkout-display.js','/customer-checkout-service.js','/customer-checkout.js'].includes(u.pathname)){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,u.pathname.slice(1))));return;}
+ if(['/customer-checkout-loyalty-phone.js','/customer-checkout-events.js','/customer-checkout-time-eligibility.js','/customer-legacy-kitchen-schedule.js','/customer-legacy-kitchen-allocator.js','/customer-interactions.js','/customer-checkout-reset.js','/customer-delivery-quotes.js','/customer-page-controls.js','/customer-menu-overlay.js','/customer-order-success-compat.js','/customer-customisation-dialog.js','/customer-customisation-selectors.js','/customer-customisation-pricing.js','/customer-basket-controls.js','/customer-menu-rendering.js','/customer-menu-catalogue.js','/customer-menu-enhancements.js','/customer-find-us-map.js','/customer-menu-basket.js','/customer-checkout-availability.js','/customer-checkout-dialog.js','/customer-checkout-submission.js','/customer-checkout-pricing.js','/customer-checkout-confirmation.js','/customer-checkout-customer-data.js','/customer-checkout-display.js','/customer-checkout-service.js','/customer-checkout.js'].includes(u.pathname)){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,u.pathname.slice(1))));return;}
  if(u.pathname==='/master-wok-checkout-client.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'master-wok-checkout-client.js')));return;}
  if(u.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}
  res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
@@ -68,7 +68,7 @@ const server=http.createServer(async(req,res)=>{
    const proxy=new Proxy({}, {get(_target,key){
     if(key==='then')return (resolve,reject)=>Promise.resolve(value(false)).then(resolve,reject);
     if(key==='single'||key==='maybeSingle')return async()=>value(true);
-    return (...args)=>{if(key==='eq')matchColumn=args[0];if(['insert','update','upsert','delete'].includes(key)){action=key;window.__sbWrites.push({table,action});}return proxy;};
+    return (...args)=>{if(key==='eq')matchColumn=args[0];if(['insert','update','upsert','delete'].includes(key)){action=key;window.__sbWrites.push({table,action,payload:args[0]});}return proxy;};
    }});return proxy;
   };
   window.supabase={createClient:()=>({from:query,functions:{invoke:async(name)=>name==='geocode-address'?{data:{ok:true,customer_lat:53.7445,customer_lng:-1.5766},error:null}:{data:null,error:null}},rpc:async (name,payload)=>{
@@ -132,6 +132,16 @@ const server=http.createServer(async(req,res)=>{
   await search.fill('');
   await categories.getByRole('link', {name: 'Curries', exact: true}).waitFor();
 
+  const riceCard=menu.locator('.menu-item-card[data-id="jasmine-rice"]');
+  await riceCard.getByRole('button',{name:/Add Jasmine Rice/}).click();
+  await page.waitForFunction(()=>window.basket.length===1);
+  assert.equal(await page.evaluate(()=>window.basket[0].itemId),'jasmine-rice');
+  await page.evaluate(()=>{window.basket.length=0;renderOrder();});
+  const greenCard=menu.locator('.menu-item-card[data-id="green-curry"]');
+  assert.ok(await greenCard.getByRole('button',{name:/Add Green Curry/}).isDisabled());
+  await greenCard.locator('select').selectOption('chicken');
+  assert.ok(await greenCard.getByRole('button',{name:/Add Green Curry/}).isEnabled());
+  assert.ok(await menu.locator('.menu-item-card[data-id="chicken-satay"]').getByText(/Peanut sauce.*contains peanuts/).isVisible());
   const customise = menu.getByRole('button', {name: 'customise', exact: true}).first();
   await customise.press('Enter');
   const dishDialog = page.locator('#modal');
@@ -146,11 +156,14 @@ const server=http.createServer(async(req,res)=>{
 
   // Add a real dish, amend its quantity from the new basket and remove it.
   await customise.press('Enter');
+  await page.locator('#item-note').fill('No onions <please>');
   await page.locator('#modal-add').press('Enter');
+  assert.equal(await page.evaluate(()=>window.basket[0].item_note),'No onions <please>');
   await dishDialog.waitFor({state: 'hidden'});
   const basket = menu.getByRole('complementary', {name: 'Your basket'});
   await basket.locator('summary').press('Enter');
   const basketTotal = basket.locator('#menu-basket-total');
+  assert.ok(await basket.getByText('Special instructions: No onions <please>',{exact:true}).isVisible());
   const unit = await basketTotal.textContent();
   assert.notEqual(unit, '£0.00');
   await basket.getByRole('button', {name: /Increase quantity of/}).press('Enter');
@@ -176,7 +189,7 @@ const server=http.createServer(async(req,res)=>{
   ];
   for(const {name, phone, trigger, returnTo} of journeys){
   await page.evaluate(()=>{
-   window.basket.push({name:'Green Curry',itemId:'green-curry',mods:[{id:'chicken',name:'Chicken',delta:1}],unitPrice:9,qty:1,img:'',spice:1});
+   window.basket.push({name:'Green Curry',itemId:'green-curry',mods:[{id:'chicken',name:'Chicken',delta:1}],unitPrice:9,qty:1,img:'',spice:1,item_note:'No onions <please>'});
    renderOrder();
   });
   if(returnTo === menuLink) await menuLink.press('Enter');
@@ -221,7 +234,7 @@ const server=http.createServer(async(req,res)=>{
   await page.waitForFunction(()=>window.basket.length===0||document.getElementById('checkout-msg').textContent.includes('failed'),null,{timeout:30000});
   const result=await page.evaluate(()=>({basketCount:window.basket.length,message:document.getElementById('checkout-msg').textContent,writes:window.__sbWrites,totals:window.__lastOrderTotals}));
   assert.equal(result.basketCount,0,JSON.stringify({result,errors}));
-  assert.ok(result.writes.some(write=>write.table==='order_items'));
+  assert.ok(result.writes.some(write=>write.table==='order_items'&&write.payload?.[0]?.item_note==='No onions <please>'));
   assert.equal(result.totals.total,9);
   }
   assert.deepEqual(errors,[]);
@@ -253,7 +266,7 @@ const server=http.createServer(async(req,res)=>{
   }, contacts.map((contact,i)=>({id:contact.order_id,customer_id:contact.customer_id,has_order_contact:true,
    order_ref:'RTK-FIXTURE-'+(i+1),status:'pending',capacity_scheduler:'LEGACY',total:9,subtotal:9,
    created_at:'2026-11-04T11:00:00Z',preferred_time:'2026-11-04T18:00:00Z',order_type:'collection',
-   customers:{full_name:'Shared overwritten profile',phone:'07700900999'},order_items:[]})));
+   customers:{full_name:'Shared overwritten profile',phone:'07700900999'},order_items:[{item_id:'green-curry',name:'Green Curry',qty:1,unit_price:9,item_note:'No onions <please>',modifiers:[]}]})));
   await admin.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.fulfill({
    contentType:'text/javascript',body:''
   }));
@@ -266,6 +279,16 @@ const server=http.createServer(async(req,res)=>{
   }
   assert.equal(await table.getByText('Shared overwritten profile',{exact:true}).count(),0);
   await table.getByText('Customer match needs review. Loyalty on hold.',{exact:true}).waitFor();
+  const receipt = await admin.evaluate(()=>{
+   const order={id:'fixture',order_ref:'RTK-FIXTURE-NOTE',order_items:[{item_id:'green-curry',name:'Green Curry',qty:1,unit_price:9,item_note:'No onions <please>',modifiers:[]}],customers:{},subtotal:9,total:9};
+   const detail=buildDetailsHTML(order);
+   const original=window.open;let printed='';
+   window.open=()=>({document:{open(){},write(html){printed+=html},close(){}},focus(){},print(){},close(){},addEventListener(){}});
+   try{printTicket(order)}finally{window.open=original}
+   return {detail,printed};
+  });
+  assert.match(receipt.detail,/Special instructions: No onions &lt;please&gt;/);
+  assert.match(receipt.printed,/- Note: No onions &lt;please&gt;/);
   assert.deepEqual(adminErrors,[]);
   console.log('Conflicting match stayed unlinked, retained order contact, and showed the Admin review flag.');
  }finally{await browser.close();server.close();}

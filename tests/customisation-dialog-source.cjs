@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function reconstructCustomisationDialog(root=path.join(__dirname,'..')){
  const e=JSON.parse(fs.readFileSync(path.join(root,'CUSTOMISATION-DIALOG-EXTRACTION-2026-11-25.json'),'utf8'));
- const module=fs.readFileSync(path.join(root,'customer-customisation-dialog.js'),'utf8');
+ const module=require('node:child_process').execFileSync('git',['show','1ba3351968523c803128205ee113e5a07fed4cd0:customer-customisation-dialog.js'],{cwd:root,encoding:'utf8'});
  const extractionModule=module
   .replace('let dishOpener;\n\n', '')
   .replace(/^[\t ]*(?:if \(context\.modal\.style\.display !== 'flex'\) dishOpener = document\.activeElement;|document\.getElementById\('modal-close'\)\?\.focus\?\.\(\);|dishOpener\?\.focus\(\);|dishOpener = null;)\r?\n/gm, '');

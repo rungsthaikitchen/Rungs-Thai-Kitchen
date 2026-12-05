@@ -430,6 +430,7 @@ menuRendering.bindSearch();
 
 	// ---------- Build & first render ----------
 	buildMenu();
+ window.RTKMenuEnhancements.install({document,items:window.ITEMS_BY_ID,modifiers:MODIFIERS,basket,renderOrder,refreshAppliedDiscountCode,formatCurrency});
 	renderOrder();
 	refreshAppliedDiscountCode();
 

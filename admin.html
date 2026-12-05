@@ -1690,6 +1690,7 @@ function buildDetailsHTML(o) {
           <div>
             <div><strong>${item.name}</strong> × ${item.qty}${spice}</div>
             ${modsFrag}
+            ${item.item_note ? `<div class="small muted">Special instructions: ${escapeHtmlSafe(item.item_note)}</div>` : ""}
           </div>
         </div>
         <div><strong>${fmtMoney(Number(item.unit_price) * Number(item.qty))}</strong></div>
@@ -2059,8 +2060,9 @@ const itemsHtml = PRINT_CATEGORY_ORDER
             ? `<div class="item-mod">- Spice: ${escapeHtml(it.spice)}</div>`
             : "";
 
-        const itemNotesHtml = it.notes
-          ? `<div class="item-mod">- Note: ${escapeHtml(it.notes)}</div>`
+        const itemNote = it.item_note || it.notes;
+        const itemNotesHtml = itemNote
+          ? `<div class="item-mod">- Note: ${escapeHtml(itemNote)}</div>`
           : "";
 
         const condiments =
@@ -3273,7 +3275,7 @@ toggleBtn.addEventListener('click', () => {
    ========================================================= */
 const ADMIN_ALLERGEN_LOOKUP = {
   'veg-spring-rolls': ['dairy','gluten', 'soya','mustard','celery'],
-  'chicken-satay': ['peanuts','soya','mustard'],
+  'chicken-satay': ['soya','mustard'],
   'prawn-crackers': ['crustaceans','gluten'],
   'moo-ping': ['fish','soya','dairy'],
   'chicken-spring-rolls': ['dairy','gluten', 'soya','molluscs','mustard','celery'],

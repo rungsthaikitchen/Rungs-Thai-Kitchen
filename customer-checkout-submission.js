@@ -616,6 +616,7 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
 				  })),
 				  spice: (typeof line.spice === 'number') ? line.spice : null,
 				  img: line.img || null,
+                  ...(line.item_note?{item_note:line.item_note}:{}),
 				  kitchen_load: kitchenLoad
 				};
 			});
