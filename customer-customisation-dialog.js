@@ -63,7 +63,10 @@ if (Array.isArray(item.allowedExtras)) {
         window.RTKMenuEnhancements.addCondimentNotice(context.modalAllWrap,item.id);
       }
 	  const defaultSpice = (typeof item.spiceDefault === 'number') ? item.spiceDefault : 0;
-	  (0, context.buildSpiceSelector)(!!item.spiceEnabled, defaultSpice, item.spiceMin, item.spiceNote);
+	  (0, context.buildSpiceSelector)(!!item.spiceEnabled && !item.spiceFixed, defaultSpice, item.spiceMin, item.spiceNote);
+      if(item.spiceFixed) context.currentSpice = defaultSpice;
+      const fixedSpiceNote = document.getElementById('fixed-spice-note');
+      if(fixedSpiceNote) fixedSpiceNote.hidden = !item.spiceFixed;
 
 	  context.modal.style.display = 'flex';
 	  document.getElementById('modal-close')?.focus?.();

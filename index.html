@@ -2915,6 +2915,45 @@ body.overlay-open {
 .rtk-quick-add small{flex-basis:100%}
 #item-note{display:block;width:100%;box-sizing:border-box;min-height:88px;margin-top:6px;border:1px solid #d6c9bf;border-radius:9px;padding:10px;font:inherit}
 </style>
+<style>
+/* Wider menu sheet and compact card composition; checkout remains unchanged. */
+#menu-overlay .menu-sheet { box-sizing:border-box;width:100%;max-width:1800px;max-height:calc(100dvh - 24px);background:#fff8f2; }
+#menu-list .menu-item-card {align-items:flex-start;border-color:#ead8cc;background:#fff;padding:14px;gap:14px;}
+#menu-list .menu-item-card.menu-item-featured{background:#fff7da;border-color:#f2c94c}
+#menu-list .menu-card-main{position:relative;min-width:0}
+#menu-list .menu-card-thumb-wrap img{width:92px;height:92px;border-radius:12px}
+#menu-list .rtk-card-price{color:#18783a;font-weight:800;font-size:1.1rem;float:right;position:absolute;top:0;right:0;white-space:nowrap}
+#menu-list .menu-card-title{padding-right:76px;margin-bottom:5px}
+#menu-list .menu-card-main>.special-badge{align-self:flex-start;max-width:calc(100% - 78px);margin-bottom:8px}
+#menu-list .menu-card-bottom{justify-content:flex-start;margin-top:3px;padding:0}
+#menu-list .menu-card-bottom .rtk-card-customise{background:transparent!important;box-shadow:none!important;color:#89532e;font-weight:700;text-transform:none;border:0;padding:0;min-height:44px;text-align:left}
+#menu-list .rtk-quick-add{gap:8px;margin-top:12px}
+#menu-list .rtk-quick-add select{flex-basis:100%;border-radius:999px}
+#menu-list .rtk-quick-quantity{border:1px solid #ead8cc;border-radius:999px;gap:0;overflow:hidden}
+#menu-list .rtk-quick-quantity input{border:0;border-radius:0;width:40px;appearance:textfield;-moz-appearance:textfield}
+#menu-list .rtk-quick-quantity input::-webkit-inner-spin-button,#menu-list .rtk-quick-quantity input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#menu-list .rtk-quick-quantity button{border:0;box-shadow:none;padding:0}
+#menu-list .rtk-quick-add-button{border-radius:999px;padding:0 22px}
+#menu-list .rtk-quick-status:empty{display:none}
+#menu-list .rtk-quick-add small{font-size:.8rem}
+.rtk-basket-qty-prefix{display:none}
+@media(min-width:850px){
+ #menu-overlay .menu-sheet{max-width:none;width:min(100%,1800px);padding:18px 24px 24px}
+ .menu-browsing-layout{grid-template-columns:minmax(0,1fr) minmax(235px,20%);gap:22px}
+ #menu-list .popup-items-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #menu-basket-items{max-height:calc(100dvh - 250px);gap:0}
+ #menu-basket-items .order-row{grid-template-columns:minmax(0,1fr);border:0;border-bottom:1px solid #ead8cc;border-radius:0;padding:8px 0;gap:4px}
+ #menu-basket-items .rtk-basket-qty-prefix{display:inline}
+ #menu-basket-items .rtk-basket-unit{display:none}
+ #menu-basket-items .rtk-basket-right{display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left!important}
+ #menu-basket-items .rtk-basket-controls{margin-top:0!important;gap:3px!important}
+ #menu-basket-items [data-action]{min-width:30px;min-height:32px;padding:3px 6px!important;font-size:.78rem}
+ #menu-basket-items .rtk-basket-controls [data-action="remove"]{min-width:auto}
+ #menu-basket-items .order-row .small{font-size:.8rem}
+}
+@media(min-width:850px) and (max-width:1120px){#menu-list .popup-items-grid{grid-template-columns:1fr}}
+@media(max-width:849px){#menu-list .menu-card-thumb-wrap img{width:78px;height:78px}#menu-list .menu-item-card{gap:10px;padding:12px}#menu-overlay .menu-sheet{max-height:90vh}}
+</style>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -3398,6 +3437,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
         <div id="modal-allergens" class="allergen-badges"></div>
       </div>
 
+      <p id="fixed-spice-note" class="muted small" hidden>Fixed recipe — spice level cannot be changed.</p>
       <div id="spice-wrap" class="spice-wrap" style="display:none">
         <div class="spice-label">Spice level</div>
         <div id="spice-buttons" class="spice-buttons"></div>
@@ -3856,19 +3896,19 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 </script>
 
 
-<script src="/customer-menu-catalogue.js?v=menu-catalogue-20261128-som-tam"></script>
+<script src="/customer-menu-catalogue.js?v=fish-cakes-fixed-20261205"></script>
 <script src="/customer-menu-rendering.js?v=menu-rendering-20261124"></script>
 <script src="/customer-basket-controls.js?v=dish-ordering-20261205"></script>
 <script src="/customer-customisation-pricing.js?v=customisation-pricing-20261124"></script>
 <script src="/customer-customisation-selectors.js?v=customisation-selectors-20261124"></script>
-<script src="/customer-customisation-dialog.js?v=dish-ordering-20261205"></script>
+<script src="/customer-customisation-dialog.js?v=fish-cakes-fixed-20261205"></script>
 <script src="/customer-order-success-compat.js?v=order-success-compat-20261125"></script>
 <script src="/customer-menu-overlay.js?v=hero-order-20261204"></script>
 <script src="/customer-page-controls.js?v=page-controls-20261125"></script>
 <script src="/customer-delivery-quotes.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-reset.js?v=reset-compat-20261126"></script>
 <script src="/customer-interactions.js?v=customisation-escape-20261128"></script>
-<script src="/customer-menu-enhancements.js?v=dish-ordering-20261205"></script>
+<script src="/customer-menu-enhancements.js?v=menu-layout-20261205"></script>
 <script src="/customer-menu-basket.js?v=dish-ordering-20261205"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -3887,6 +3927,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const focused = items.contains(document.activeElement) ? document.activeElement : null;
     const rows = [...source.children].map(row => row.cloneNode(true));
     for (const row of rows) {
+      if(row.classList.contains('order-row')){
+        const quantity=row.querySelector('[data-action="inc"]')?.previousElementSibling?.textContent;
+        const left=row.firstElementChild, right=row.lastElementChild;
+        const text=left?.lastElementChild, title=text?.firstElementChild, unit=text?.children[1];
+        if(title&&quantity){const prefix=document.createElement('span');prefix.className='rtk-basket-qty-prefix';prefix.textContent=quantity+' × ';title.prepend(prefix);}
+        unit?.classList.add('rtk-basket-unit');
+        right?.classList.add('rtk-basket-right');
+        right?.lastElementChild?.classList.add('rtk-basket-controls');
+      }
       for (const button of row.querySelectorAll('button[data-action]')) {
         const name = row.querySelector('.item-thumb')?.alt || 'item';
         const actions = {inc: 'Increase quantity of', dec: 'Decrease quantity of', remove: 'Remove'};

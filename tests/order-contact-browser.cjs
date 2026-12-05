@@ -143,6 +143,13 @@ const server=http.createServer(async(req,res)=>{
   await greenCard.locator('select').selectOption('chicken');
   assert.ok(await greenCard.getByRole('button',{name:/Add Green Curry/}).isEnabled());
   assert.ok(await menu.locator('.menu-item-card[data-id="chicken-satay"]').getByText(/Peanut sauce.*contains peanuts/).isVisible());
+  const fish=menu.locator('.menu-item-card[data-id="fish-cakes"]');
+  await fish.getByRole('button',{name:'customise',exact:true}).click();
+  assert.equal(await page.locator('#spice-wrap').isVisible(),false);
+  assert.ok(await page.locator('#fixed-spice-note').isVisible());
+  await page.locator('#modal-add').click();
+  assert.equal(await page.evaluate(()=>window.basket[0].spice),1);
+  await page.evaluate(()=>{window.basket.length=0;renderOrder();});
   const customise = menu.getByRole('button', {name: 'customise', exact: true}).first();
   await customise.press('Enter');
   const dishDialog = page.locator('#modal');
@@ -165,6 +172,20 @@ const server=http.createServer(async(req,res)=>{
   await basket.locator('summary').press('Enter');
   const basketTotal = basket.locator('#menu-basket-total');
   assert.ok(await basket.getByText('Special instructions: No onions <please>',{exact:true}).isVisible());
+  await page.setViewportSize({width:1440,height:900});
+  const desktopMenu=await page.evaluate(()=>{
+    const sheet=document.querySelector('#menu-overlay .menu-sheet');
+    const grid=document.querySelector('#menu-list .popup-items-grid');
+    const card=document.querySelector('#menu-list .menu-item-card');
+    const price=card.querySelector('.rtk-card-price').getBoundingClientRect(),title=card.querySelector('.menu-card-title').getBoundingClientRect();
+    return {width:sheet.getBoundingClientRect().width,viewport:window.innerWidth,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,priceAtTop:price.top<=title.top+2};
+  });
+  assert.ok(desktopMenu.width>=desktopMenu.viewport*.9,'Menu should occupy most of the desktop viewport');
+  assert.equal(desktopMenu.columns,2);
+  assert.ok(desktopMenu.priceAtTop);
+  assert.equal(await basket.locator('.rtk-basket-unit').first().isVisible(),false);
+  assert.ok(await basket.getByText('Special instructions: No onions <please>',{exact:true}).isVisible());
+  await page.setViewportSize({width:390,height:844});
   const unit = await basketTotal.textContent();
   assert.notEqual(unit, '£0.00');
   await basket.getByRole('button', {name: /Increase quantity of/}).press('Enter');

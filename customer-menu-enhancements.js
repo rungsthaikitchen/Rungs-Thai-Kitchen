@@ -40,6 +40,11 @@ function install({document,items,modifiers,basket,renderOrder,refreshAppliedDisc
   decorateAllergens(main);
   if(item.id==='chicken-satay')addCondimentNotice(main,item.id);
   if(!bottom||card.querySelector('.rtk-quick-add'))continue;
+  const price=bottom.querySelector('.price');
+  const title=main.querySelector('.menu-card-title');
+  if(price&&title){price.classList.add('rtk-card-price');main.prepend(price);}
+  const customise=bottom.querySelector('button');
+  if(customise){customise.classList.add('rtk-card-customise');customise.textContent=item.spiceFixed?'+ Special instructions':'+ Customise';customise.setAttribute('aria-label','customise');}
   const allowed=Array.isArray(item.allowedModifiers)?item.allowedModifiers:[];
   if(item.modifiersMulti||Number(item.modifierMax)>1||(allowed.length&&!item.modifierRequired)||(item.modifierRequired&&!allowed.length))continue;
   const controls=document.createElement('div');controls.className='rtk-quick-add';
@@ -62,8 +67,8 @@ function install({document,items,modifiers,basket,renderOrder,refreshAppliedDisc
   }
   controls.append(qtyGroup,button);
   const status=document.createElement('span');status.className='rtk-quick-status';status.setAttribute('role','status');controls.append(status);
-  if(item.spiceEnabled){const detail=document.createElement('small');detail.textContent='Default spice: '+Math.max(Math.min(3,Number(item.spiceMin)||0),Math.min(3,Math.max(0,Number(item.spiceDefault)||0)))+' / 3 · Customise to change';controls.append(detail);}
-  const update=()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);button.disabled=!line;bottom.querySelector('.price').textContent=formatCurrency(line?.unitPrice??item.price);};
+  if(item.spiceEnabled){const detail=document.createElement('small');detail.textContent='Default spice: '+Math.max(Math.min(3,Number(item.spiceMin)||0),Math.min(3,Math.max(0,Number(item.spiceDefault)||0)))+' / 3'+(item.spiceFixed?' · Fixed recipe':' · Customise to change');controls.append(detail);}
+  const update=()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);button.disabled=!line;if(price)price.textContent=formatCurrency(line?.unitPrice??item.price);};
   select?.addEventListener('change',update);quantity.addEventListener('input',update);
   button.addEventListener('click',()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);if(!line)return;basket.push(line);renderOrder();refreshAppliedDiscountCode();status.textContent='Added '+line.qty+' × '+item.name;});
   bottom.before(controls);update();
