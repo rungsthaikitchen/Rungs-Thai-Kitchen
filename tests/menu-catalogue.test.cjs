@@ -12,6 +12,9 @@ test('remaining dishes, prices, modifiers, extras, allergens and spice rules mat
  Object.assign(laab,{modifierRequired:true,modifierMax:1,allergens:['fish','soya']});
  const confirmedAllergens={"veg-spring-rolls":["gluten","soya","mustard","celery","dairy"],"chicken-spring-rolls":["gluten","soya","molluscs","mustard","celery","dairy"],"fish-cakes":["fish","soya","shellfish"],"pad-see-ew":["egg","soya","gluten","molluscs","celery","mustard","sesame"]};
  for(const item of old.MENU_CATEGORIES.flatMap(c=>c.items))if(confirmedAllergens[item.id])item.allergens=confirmedAllergens[item.id];
+ const addedProteins={"rung-curry":"crispy-chicken-battered","green-curry":"crispy-chicken-battered","red-curry":"crispy-chicken-battered","massaman-curry":"crispy-chicken-battered","panang-curry":"crispy-chicken-battered","stir-basil":"crispy-chicken","stir-ginger":"crispy-chicken","stir-yellow":"crispy-chicken","stir-chilli":"crispy-chicken","stir-pepper":"crispy-chicken","pad-thai":"crispy-chicken","chef-pad-thai":"crispy-chicken","pad-kee-mao":"crispy-chicken","pad-see-ew":"crispy-chicken","fried-rice":"crispy-chicken"};
+ for(const item of old.MENU_CATEGORIES.flatMap(c=>c.items))if(addedProteins[item.id])item.allowedModifiers.splice(item.allowedModifiers.indexOf('chicken')+1,0,addedProteins[item.id]);
+ old.MODIFIERS.push({id:'crispy-chicken',name:'Crispy Chicken',delta:1.5},{id:'crispy-chicken-battered',name:'Crispy Chicken',delta:1.5});
  for(const name of ['ALLERGENS','EXTRAS','MENU_CATEGORIES','MODIFIERS'])assert.deepEqual(plain(actual[name]),plain(old[name]));
  for(const id of ['salt-chicken','salt-chips','salt-chickenchips']){
   const item=actual.MENU_CATEGORIES.flatMap(c=>c.items).find(i=>i.id===id);assert.ok(item,'known chilli-base dish '+id);assert.equal(item.spiceMin,1);

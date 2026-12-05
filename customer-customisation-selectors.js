@@ -24,7 +24,7 @@ function buildModifierChips(allowed, required=false, multi=false, max=null){
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chip';
-        btn.innerHTML = `${m.name}${m.delta ? ` (+${(0, context.formatCurrency)(m.delta)})` : ''}`;
+        btn.innerHTML = `${m.name}${m.delta ? ` (+${(0, context.formatCurrency)(m.delta)})` : ''}${m.id === 'crispy-chicken-battered' ? ' · Wheat (gluten)' : ''}`;
         btn.dataset.id = m.id;
 
         btn.addEventListener('click', () => {
