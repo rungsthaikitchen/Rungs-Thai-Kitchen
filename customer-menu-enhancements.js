@@ -87,7 +87,7 @@ function install({document,items,modifiers,basket,renderOrder,refreshAppliedDisc
   if(allowed.length){
     select=document.createElement('select');select.setAttribute('aria-label','Protein or vegetable for '+item.name);
     const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose protein / veg';select.append(placeholder);
-    for(const id of allowed){const mod=modifiers.find(m=>m.id===id);if(!mod)continue;const option=document.createElement('option');option.value=id;option.textContent=mod.name+(mod.delta?' (+'+formatCurrency(mod.delta)+')':'')+(id==='prawn'?' · Crustaceans':id==='tofu'?' · Soya':'');select.append(option);}
+    for(const id of allowed){const mod=modifiers.find(m=>m.id===id);if(!mod)continue;const option=document.createElement('option');option.value=id;option.textContent=mod.name+(mod.delta?' (+'+formatCurrency(mod.delta)+')':'')+(id==='prawn'?' · Crustaceans':id==='tofu'?' · Soya':id==='crispy-chicken-battered'?' · Wheat (gluten)':'');select.append(option);}
     controls.append(select);
   }
   const qtyGroup=document.createElement('div');qtyGroup.className='rtk-quick-quantity';
