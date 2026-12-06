@@ -248,11 +248,24 @@ const server=http.createServer(async(req,res)=>{
    'The second Escape should restore focus to Menu');
 
   const journeys = [
-   {name: 'Online fixture', phone: '07700900123', trigger: pageCheckout, returnTo: pageCheckout},
+   {name: 'Online fixture', phone: '07700900123', trigger: pageCheckout, returnTo: pageCheckout, crispy: true},
    {name: 'Telephone fixture', phone: '07700900124', trigger: page.locator('#menu-checkout-btn'), returnTo: menuLink},
   ];
-  for(const {name, phone, trigger, returnTo} of journeys){
-  await page.evaluate(()=>{
+  for(const {name, phone, trigger, returnTo, crispy} of journeys){
+  const expectedTotal=crispy?18.5:9;
+  if(crispy){
+   await menuLink.press('Enter');
+   await menu.waitFor({state:'visible'});
+   await greenCard.locator('select').selectOption('crispy-chicken-battered');
+   await greenCard.getByRole('button',{name:/Add Green Curry/}).click();
+   const pepper=menu.locator('.menu-item-card[data-id="stir-pepper"]');
+   await pepper.locator('select').selectOption('crispy-chicken');
+   await pepper.getByRole('button',{name:/Add Stir Fried Black Pepper/}).click();
+   await page.waitForFunction(()=>window.basket.length===2);
+   await page.evaluate(()=>{window.basket[0].item_note='No onions <please>';renderOrder();});
+   await page.keyboard.press('Escape');
+   await menu.waitFor({state:'hidden'});
+  }else await page.evaluate(()=>{
    window.basket.push({name:'Green Curry',itemId:'green-curry',mods:[{id:'chicken',name:'Chicken',delta:1}],unitPrice:9,qty:1,img:'',spice:1,item_note:'No onions <please>'});
    renderOrder();
   });
@@ -263,7 +276,7 @@ const server=http.createServer(async(req,res)=>{
   for (const title of ['Collection or delivery', 'Your details', 'Choose a date and time', 'Order notes and updates', 'Price breakdown']) {
    assert.ok(await checkout.getByRole('heading', {name: title, exact: true}).isVisible(), title);
   }
-  assert.equal(await checkout.locator('#checkout-total').textContent(), '£9.00');
+  assert.equal(await checkout.locator('#checkout-total').textContent(), '£'+expectedTotal.toFixed(2));
   assert.ok(await checkoutClose.evaluate(button => button === document.activeElement),
    'Checkout should focus Close when it opens');
   await checkout.getByRole('button', {name: 'Cancel', exact: true}).press('Enter');
@@ -299,7 +312,15 @@ const server=http.createServer(async(req,res)=>{
   const result=await page.evaluate(()=>({basketCount:window.basket.length,message:document.getElementById('checkout-msg').textContent,writes:window.__sbWrites,totals:window.__lastOrderTotals}));
   assert.equal(result.basketCount,0,JSON.stringify({result,errors}));
   assert.ok(result.writes.some(write=>write.table==='order_items'&&write.payload?.[0]?.item_note==='No onions <please>'));
-  assert.equal(result.totals.total,9);
+  assert.equal(result.totals.total,expectedTotal);
+  if(crispy){
+   const items=result.writes.filter(w=>w.table==='order_items'&&w.action==='insert').at(-1).payload;
+   assert.deepEqual(items.map(i=>[i.item_id,i.modifiers[0].id,i.unit_price,i.kitchen_load]),[
+    ['green-curry','crispy-chicken-battered',9.5,1],
+    ['stir-pepper','crispy-chicken',9,1]
+   ]);
+   console.log('LEGACY checkout persisted both Crispy Chicken preparations at £18.50 with unchanged kitchen load.');
+  }
   }
   assert.deepEqual(errors,[]);
   assert.equal(confirmationRequests.length,2);
