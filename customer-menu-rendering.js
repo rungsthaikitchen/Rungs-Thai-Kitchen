@@ -109,12 +109,11 @@ else if (item.badge === 'popular') {
 if (!container.dataset.bound) {
   container.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-id]');
-    if (!btn || btn.disabled) return;
+    if (!btn) return;
     (0, context.openCustomise)(btn.getAttribute('data-id'));
   });
   container.dataset.bound = '1';
 }
-window.RTKMenuAvailability?.render();
 
 }
 function filterMenu(query) {

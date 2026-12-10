@@ -255,21 +255,6 @@ if (!hasFreeDelivery && (!routeMilesNow || routeMilesNow <= 0)) {
 }
 			// ---------- Basket + totals ----------
 			const itemsSnapshot = context.basket.map(i => ({ ...i }));
-            if (window.RTKMenuAvailability) {
-              try {
-                await window.RTKMenuAvailability.refresh();
-              } catch {
-                context.checkoutMsg.style.color = '#b02a2a';
-                context.checkoutMsg.textContent = 'Unable to check current menu availability. Please try again.';
-                return;
-              }
-              const blocked = window.RTKMenuAvailability.blockedItems(itemsSnapshot);
-              if (blocked.length) {
-                context.checkoutMsg.style.color = '#b02a2a';
-                context.checkoutMsg.textContent = 'Currently unavailable: ' + blocked.map(item => item.name).join(', ') + '. Please remove these dishes from your basket before ordering.';
-                return;
-              }
-            }
 			const subtotal = Math.round(itemsSnapshot.reduce((s,i)=> s + i.unitPrice * i.qty, 0) * 100) / 100;
 
 			// fulfilment time + ASAP (match checkout rules) — use UNIQUE names here
@@ -593,7 +578,19 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
 
 
 
-		const rows = itemsSnapshot.map(line => {
+		const { data: savedOrderId, error: orderUpsertErr } = await context.sb.rpc(
+          'submit_legacy_order_with_contact', {
+            order_data: baseOrderPayload,
+            contact_data: {fullName: name, email, phone, address, matchMethod, contactConflict},
+            checkout_id: checkoutId
+          });
+        if (orderUpsertErr) return fail('Create order', orderUpsertErr);
+        orderId = savedOrderId;
+
+
+
+			// 4) Items (with safety check)
+			const rows = itemsSnapshot.map(line => {
 			  const item_id = line.itemId; // ✅ basket uses itemId
 
 			  if (!item_id) {
@@ -607,6 +604,7 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
 				  : 0;
 
 				return {
+				  order_id: orderId,
 				  item_id,
 				  name: line.name,
 				  unit_price: Number(line.unitPrice.toFixed(2)),
@@ -623,30 +621,8 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
 				};
 			});
 
-			const orderArgs = {
-              order_data: baseOrderPayload,
-              contact_data: {fullName: name, email, phone, address, matchMethod, contactConflict},
-              checkout_id: checkoutId
-            };
-            const guarded = !!window.RTKMenuAvailability;
-            const {data: savedOrderId, error: orderUpsertErr} = await context.sb.rpc(
-              guarded ? 'submit_available_legacy_order' : 'submit_legacy_order_with_contact',
-              guarded ? {...orderArgs, items_data: rows} : orderArgs
-            );
-            if (orderUpsertErr) {
-              if (orderUpsertErr.message?.includes('MENU_ITEM_UNAVAILABLE')) {
-                context.checkoutMsg.style.color = '#b02a2a';
-                context.checkoutMsg.textContent = 'A dish has just become unavailable. Please review your basket and try again.';
-                await window.RTKMenuAvailability?.refresh().catch(() => {});
-                return;
-              }
-              return fail('Create order', orderUpsertErr);
-            }
-            orderId = savedOrderId;
-            if (!guarded) {
-              const {error: itemsErr} = await window.sb.from('order_items').insert(rows.map(row => ({...row, order_id: orderId})));
-              if (itemsErr) return fail('Add order items', itemsErr);
-            }
+			const { error: itemsErr } = await window.sb.from('order_items').insert(rows);
+			if (itemsErr) return fail('Add order items', itemsErr);
     }
 
 
