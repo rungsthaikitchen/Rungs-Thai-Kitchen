@@ -26,7 +26,7 @@ export function createHandler({validate=cloudflareAccessPlugin,fetch=globalThis.
     let raw=await request.text();
     if(new TextEncoder().encode(raw).length>4096)return json({error:'Request too large'},413);
     const payload=JSON.parse(raw);
-    const contactAction=['read_contacts','keep_contact_separate'].includes(payload?.action);
+    const contactAction=['read_contacts','keep_contact_separate','find_existing_customer','confirm_existing_customer','correct_existing_customer'].includes(payload?.action);
     const legacy=payload?.scheduler==='LEGACY';
     if(contactAction?!production:(legacy?!legacyEnabled:env.MASTER_WOK_PAYMENTS!=='enabled'))return json({error:'Order amendments are disabled'},503);
     const actions=legacy?['amend_read','amend_preview','amend_save']:['amend_read','amend_preview','amend_save','amend_confirm_time'];
