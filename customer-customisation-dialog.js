@@ -118,6 +118,10 @@ function bindControls(){
 	  console.error('[Customise] No currentItem set — modal opened without selecting an item');
 	  return;
 	}
+    if (window.RTKMenuAvailability && !window.RTKMenuAvailability.canCustomise(item.id)) {
+      window.alert('This dish is currently unavailable. Please close the customisation window and choose another dish.');
+      return;
+    }
 	const itemId = item.id;
 
 	  const itemNote = document.getElementById("item-note")?.value?.trim().slice(0,500);

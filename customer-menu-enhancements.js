@@ -98,9 +98,10 @@ function install({document,items,modifiers,basket,renderOrder,refreshAppliedDisc
   }
   controls.append(qtyGroup,button);
   const status=document.createElement('span');status.className='rtk-quick-status';status.setAttribute('role','status');controls.append(status);
-  const update=()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);button.disabled=!line;if(price)price.textContent=formatCurrency(line?.unitPrice??item.price);};
+  const update=()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);const blocked=card.classList.contains('menu-item-unavailable');button.disabled=blocked||!line;if(price)price.textContent=formatCurrency(line?.unitPrice??item.price);};
   select?.addEventListener('change',update);quantity.addEventListener('input',update);
-  button.addEventListener('click',()=>{const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);if(!line)return;basket.push(line);renderOrder();refreshAppliedDiscountCode();status.textContent='Added '+line.qty+' × '+item.name;});
+  card.addEventListener('rtk-menu-availability',update);
+  button.addEventListener('click',()=>{if(root?.RTKMenuAvailability&&!root.RTKMenuAvailability.canCustomise(item.id)){status.textContent='Currently unavailable or availability is being checked.';return;}const line=quickLine(item,select?.value||'',Number(quantity.value),modifiers);if(!line)return;basket.push(line);renderOrder();refreshAppliedDiscountCode();status.textContent='Added '+line.qty+' × '+item.name;});
   bottom.before(controls);update();
  }
 }
