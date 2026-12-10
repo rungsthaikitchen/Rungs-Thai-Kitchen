@@ -11,9 +11,12 @@ function create({fetch,document}) {
       card.classList.toggle('menu-item-unavailable', blocked);
       const button = card.querySelector('button[data-id]');
       if (button) {
+        if (!button.dataset.availableLabel) button.dataset.availableLabel = button.textContent;
         button.disabled = blocked;
-        button.textContent = blocked ? 'Currently unavailable' : 'customise';
+        button.textContent = blocked ? 'Currently unavailable' : button.dataset.availableLabel;
+        button.setAttribute('aria-label', button.textContent);
       }
+      card.dispatchEvent(new Event('rtk-menu-availability'));
     }
   }
 
