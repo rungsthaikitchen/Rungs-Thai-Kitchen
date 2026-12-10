@@ -376,7 +376,14 @@ function opencustomise(id){ openCustomize(id); }
 
 
 // Canonical customise opener
-function openCustomiseById(...args){return customisationDialog.openCustomiseById(...args);}
+function openCustomiseById(...args){
+  if (window.RTKMenuAvailability && !window.RTKMenuAvailability.canCustomise(args[0])) {
+    window.RTKMenuAvailability.refresh().catch(() => {});
+    alert('This dish is currently unavailable or availability is still being checked. Please try again.');
+    return;
+  }
+  return customisationDialog.openCustomiseById(...args);
+}
 	function openCustomise(itemId) {
 	  // Backwards-compat wrapper so old code still works
 	  return openCustomiseById(itemId);
@@ -430,6 +437,19 @@ menuRendering.bindSearch();
 
 	// ---------- Build & first render ----------
 	buildMenu();
+ if (window.RTKMenuAvailability) {
+   const refreshMenuAvailability = () => window.RTKMenuAvailability.refresh().catch(() => {});
+   refreshMenuAvailability();
+   if (menuOverlay) new MutationObserver(() => {
+     if (menuOverlay.classList.contains('show')) refreshMenuAvailability();
+   }).observe(menuOverlay, {attributes:true, attributeFilter:['aria-hidden']});
+   document.addEventListener('visibilitychange', () => {
+     if (!document.hidden) refreshMenuAvailability();
+   });
+   setInterval(() => {
+     if (!document.hidden && menuOverlay?.classList.contains('show')) refreshMenuAvailability();
+   }, 30000);
+ }
  window.RTKMenuEnhancements.install({document,items:window.ITEMS_BY_ID,modifiers:MODIFIERS,basket,renderOrder,refreshAppliedDiscountCode,formatCurrency});
 	renderOrder();
 	refreshAppliedDiscountCode();
