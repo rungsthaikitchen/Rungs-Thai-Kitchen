@@ -1,0 +1,17 @@
+export async function onRequestGet({env, request}) {
+  const host = new URL(request.url).hostname;
+  const production = ['rungsthaikitchen.co.uk','www.rungsthaikitchen.co.uk'].includes(host);
+  if (!production && !env.RTK_ORDER_BACKEND_URL)
+    return Response.json({error:'Preview backend not configured'}, {status:503});
+  try {
+    const response = await fetch(new URL('/menu-availability',
+      env.RTK_ORDER_BACKEND_URL || 'https://order-backend-production.up.railway.app'), {
+      redirect:'error', signal:AbortSignal.timeout(8000)
+    });
+    return new Response(await response.text(), {status:response.status, headers:{
+      'Content-Type':'application/json', 'Cache-Control':'no-store'
+    }});
+  } catch {
+    return Response.json({error:'Menu availability could not be checked'}, {status:503});
+  }
+}
