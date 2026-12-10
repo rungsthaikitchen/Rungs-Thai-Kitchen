@@ -2599,7 +2599,8 @@ function render(orders) {
 
     const customer = o.customers || {};
     const keptSeparate = customer.order_contact_reviews?.outcome === 'kept_separate';
-    const canReviewContact = customer.contact_conflict === true && !keptSeparate &&
+    const confirmedExisting = ['confirmed_existing','corrected_existing'].includes(customer.order_contact_reviews?.outcome);
+    const canReviewContact = customer.contact_conflict === true && !keptSeparate && !confirmedExisting &&
       o.capacity_scheduler === 'LEGACY' && !o.customer_id && !o.loyalty_settled;
 
     const rtkRef = o.order_ref || `RTK-${String(o.id).slice(0, 8)}`;
@@ -2677,9 +2678,11 @@ const discountLabel =
       <td class="mono">${rtkRef}</td>
       <td>
         <div><strong>${escapeHtmlForDash(customer.full_name || '—')}</strong></div>
-        ${keptSeparate ? '<div class="small">Reviewed. Kept separate from customer profiles. No loyalty awarded.</div>' :
+        ${confirmedExisting ? '<div class="small">Reviewed. Customer confirmed. Held loyalty settled.</div>' : keptSeparate ? '<div class="small">Reviewed. Kept separate from customer profiles. No loyalty awarded.</div>' :
           customer.contact_conflict ? '<div class="small">Customer match needs review. Loyalty on hold.</div>' : ''}
         ${canReviewContact ? '<button type="button" class="btn-small" data-keep-contact-separate>Keep customer separate</button>' : ''}
+        ${canReviewContact && customer.existingConfirmationEnabled === true && o.is_test === false && o.paid === true && status === 'completed'
+          ? '<button type="button" class="btn-small" data-existing-review="confirm_existing_customer">Confirm existing customer</button><button type="button" class="btn-small" data-existing-review="correct_existing_customer">Correct customer details</button>' : ''}
         <div class="small muted">${escapeHtmlForDash(customer.phone || '')}</div>
       </td>
       <td><span class="pill">${(o.order_type || 'collection').toUpperCase()}</span></td>
@@ -2714,6 +2717,53 @@ const discountLabel =
         <button class="btn-small btn-complete" data-order-id="${o.id}">Completed</button>
       </div></td>
     `;
+
+    for (const reviewButton of tr.querySelectorAll('[data-existing-review]')) {
+      reviewButton.addEventListener('click', async () => {
+        const action = reviewButton.dataset.existingReview;
+        const previousOrderRef = prompt('Enter a completed order reference independently verified as belonging to the customer.')?.trim().toUpperCase();
+        if (!previousOrderRef) return;
+        if (!/^RTK-[0-9]{1,20}$/.test(previousOrderRef)) {
+          alert('Enter a valid RTK order reference.');
+          return;
+        }
+        reviewButton.disabled = true;
+        const requestReview = async payload => {
+          const response = await fetch('/admin-api/amendments', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload), signal: AbortSignal.timeout(30000)
+          });
+          const result = await response.json();
+          if (!response.ok) throw Error(result.error || 'Customer review unavailable.');
+          return result;
+        };
+        try {
+          const candidate = await requestReview({action: 'find_existing_customer', previousOrderRef});
+          const fields = {};
+          if (action === 'correct_existing_customer') {
+            fields.verifiedPhone = prompt('Enter the phone number independently confirmed with the customer.')?.trim();
+            if (!fields.verifiedPhone) return;
+            fields.verifiedEmail = prompt('Enter the email address independently confirmed with the customer.')?.trim();
+            if (!fields.verifiedEmail) return;
+          }
+          const reason = prompt(`Confirm ${rtkRef} belongs to ${candidate.customerName} from ${previousOrderRef} and release held loyalty? Enter your verification reason without personal details.`)?.trim();
+          if (!reason) return;
+          if (reason.length > 300) {
+            alert('Please enter a reason of 300 characters or fewer.');
+            return;
+          }
+          const result = await requestReview({
+            action, orderId: o.id, previousOrderRef, customerId: candidate.customerId, reason, ...fields
+          });
+          if (result.loyaltySettled !== true) throw Error('Loyalty settlement could not be confirmed.');
+          await loadAndRender();
+        } catch (error) {
+          alert(`${error.message} Refresh Admin before retrying.`);
+        } finally {
+          reviewButton.disabled = false;
+        }
+      });
+    }
 
     tr.querySelector('[data-keep-contact-separate]')?.addEventListener('click', async event => {
       const button = event.currentTarget;
@@ -2989,7 +3039,9 @@ async function updateOrderStatus(orderId, newStatus) {
                      });
                      if (!response.ok) throw Error('Order contacts unavailable');
                      const data = await response.json();
-                     for (const contact of data.contacts) contacts.set(contact.order_id, contact);
+                     for (const contact of data.contacts) contacts.set(contact.order_id, {
+                       ...contact, existingConfirmationEnabled: data.existingConfirmationEnabled === true
+                     });
                    } catch {
                      contactsUnavailable = true;
                      break;
