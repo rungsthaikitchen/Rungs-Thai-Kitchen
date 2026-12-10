@@ -3,6 +3,8 @@
 <html lang="en">
 <head>
 <script src="/admin-api/legacy-payment-ui-config"></script>
+<script defer src="/customer-menu-catalogue.js?v=crispy-chicken-20261205"></script>
+<script defer src="/menu-availability-admin.js?v=20261210"></script>
 <script defer src="/master-wok-basket-review-client.js"></script>
 <script defer src="/master-wok-basket-review-admin.js"></script>
 <script src="/master-wok-admin-client.js?v=legacy-completion-20261202"></script>
@@ -714,6 +716,12 @@ tbody#tbody tr.row-attention:hover > td {
 #basket-reviews-panel .review-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #basket-reviews-panel h2 { margin: 0 0 12px; }
   </style>
+<style>
+.menu-availability-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid #e5e7eb; }
+.menu-availability-row span { flex:1; }
+#menu-availability-admin [data-menu-list] { max-height:400px; overflow:auto; }
+#menu-availability-admin .menu-availability-controls { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; }
+</style>
 </head>
 <body>
   <header>
@@ -741,6 +749,15 @@ tbody#tbody tr.row-attention:hover > td {
   <!-- =========================================================
      SERVICE CONTROL
 ========================================================= -->
+<details id="menu-availability-admin" class="service-control">
+  <summary>Menu availability</summary>
+  <div class="menu-availability-controls">
+    <label>Find dish <input type="search" placeholder="Dish or category"></label>
+    <button type="button" class="btn" data-menu-refresh>Refresh availability</button>
+  </div>
+  <p role="status">Open to check current availability.</p>
+  <div data-menu-list></div>
+</details>
 <details id="service-control" class="service-control">
   <summary class="service-control__header">
     <div>
