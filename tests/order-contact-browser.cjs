@@ -5,6 +5,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const fixtureOrigin='http://127.0.0.1:55508';
 const confirmationRequests=[],loyaltyRequests=[];
+let unavailableMenu=[], failAvailability=false;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const server=http.createServer(async(req,res)=>{
  const u=new URL(req.url,'http://localhost');
@@ -34,6 +35,8 @@ const server=http.createServer(async(req,res)=>{
    headers:{'Content-Type':'application/json'}});
   res.writeHead(response.status,{'Content-Type':'application/json'});res.end(await response.text());return;
  }
+ if(u.pathname==='/api/menu-availability'){res.writeHead(failAvailability?503:200,{'Content-Type':'application/json'});res.end(JSON.stringify(failAvailability?{error:'fixture unavailable'}:{unavailable:unavailableMenu}));return;}
+ if(u.pathname==='/customer-ask-chef-rung.css'){res.setHeader('Content-Type','text/css');res.end(fs.readFileSync(path.join(root,'customer-ask-chef-rung.css')));return;}
  if(u.pathname==='/api/booking-mode'){
   res.setHeader('Content-Type','application/json');
   res.end(JSON.stringify({mode:'LEGACY'}));return;
@@ -42,7 +45,7 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(500);res.end('Unexpected Master Wok request');return;
  }
  if(u.pathname==='/api/service-state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({effective_service_state:{mode:'normal',capacity_throttle:0}}));return;}
- if(['/customer-checkout-loyalty-phone.js','/customer-checkout-events.js','/customer-checkout-time-eligibility.js','/customer-legacy-kitchen-schedule.js','/customer-legacy-kitchen-allocator.js','/customer-interactions.js','/customer-checkout-reset.js','/customer-delivery-quotes.js','/customer-page-controls.js','/customer-menu-overlay.js','/customer-order-success-compat.js','/customer-customisation-dialog.js','/customer-customisation-selectors.js','/customer-customisation-pricing.js','/customer-basket-controls.js','/customer-menu-rendering.js','/customer-menu-catalogue.js','/customer-menu-enhancements.js','/customer-find-us-map.js','/customer-menu-basket.js','/customer-checkout-availability.js','/customer-checkout-dialog.js','/customer-checkout-submission.js','/customer-checkout-pricing.js','/customer-checkout-confirmation.js','/customer-checkout-customer-data.js','/customer-checkout-display.js','/customer-checkout-service.js','/customer-checkout.js'].includes(u.pathname)){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,u.pathname.slice(1))));return;}
+ if(['/ask-chef-rung.js','/customer-ask-chef-rung.js','/customer-menu-availability.js','/customer-checkout-loyalty-phone.js','/customer-checkout-events.js','/customer-checkout-time-eligibility.js','/customer-legacy-kitchen-schedule.js','/customer-legacy-kitchen-allocator.js','/customer-interactions.js','/customer-checkout-reset.js','/customer-delivery-quotes.js','/customer-page-controls.js','/customer-menu-overlay.js','/customer-order-success-compat.js','/customer-customisation-dialog.js','/customer-customisation-selectors.js','/customer-customisation-pricing.js','/customer-basket-controls.js','/customer-menu-rendering.js','/customer-menu-catalogue.js','/customer-menu-enhancements.js','/customer-find-us-map.js','/customer-menu-basket.js','/customer-checkout-availability.js','/customer-checkout-dialog.js','/customer-checkout-submission.js','/customer-checkout-pricing.js','/customer-checkout-confirmation.js','/customer-checkout-customer-data.js','/customer-checkout-display.js','/customer-checkout-service.js','/customer-checkout.js'].includes(u.pathname)){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,u.pathname.slice(1))));return;}
  if(u.pathname==='/master-wok-checkout-client.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'master-wok-checkout-client.js')));return;}
  if(u.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}
  res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
@@ -137,6 +140,37 @@ const server=http.createServer(async(req,res)=>{
   const headerGap = await page.evaluate(() => document.querySelector('.rtk-hero').getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom);
   assert.ok(headerGap >= 0 && headerGap <= 36, 'Unexpected header-to-hero gap: ' + headerGap);
   assert.equal(await page.locator('#rtk-hero-video').getAttribute('src'), 'Videos/stirfry-hero-portrait.mp4');
+  // Ask Chef Rung must use real availability and existing customisation controls.
+  const ask=page.getByRole('button',{name:'Not sure what to order? Ask Chef Rung'});
+  await ask.click();const guide=page.getByRole('dialog',{name:'Ask Chef Rung'});
+  await guide.waitFor({state:'visible'});
+  await guide.locator('#ask-chef-style').selectOption('curry');
+  await guide.locator('#ask-chef-spice').selectOption('0');
+  await guide.locator('#ask-chef-protein').selectOption('crispy-chicken');
+  unavailableMenu=['massaman-curry'];
+  await guide.getByRole('button',{name:'Find my Thai favourites'}).click();
+  await guide.getByText('No exact match.',{exact:false}).waitFor();
+  unavailableMenu=[];failAvailability=true;
+  await guide.getByRole('button',{name:'Find my Thai favourites'}).click();
+  await guide.getByText('We could not check menu availability.',{exact:false}).waitFor();
+  failAvailability=false;
+  await guide.getByRole('button',{name:'Find my Thai favourites'}).click();
+  await guide.getByRole('button',{name:'Customise Massaman Curry'}).waitFor();
+  await guide.getByLabel('I have a food allergy or intolerance').check();
+  await guide.getByText('Please speak to Chef Rung before ordering.').waitFor();
+  assert.equal(await guide.getByRole('button',{name:'Customise Massaman Curry'}).count(),0);
+  await guide.getByLabel('I have a food allergy or intolerance').uncheck();
+  await guide.getByRole('button',{name:'Find my Thai favourites'}).click();
+  await guide.getByRole('button',{name:'Customise Massaman Curry'}).click();
+  await guide.waitFor({state:'hidden'});
+  await page.locator('#modal').waitFor({state:'visible'});
+  assert.equal(await page.locator('#mods button.selected').getAttribute('data-id'),'crispy-chicken-battered');
+  await page.locator('#modal-add').click();
+  assert.deepEqual(await page.evaluate(()=>window.basket.map(x=>[x.itemId,x.mods[0].id,x.unitPrice])),[['massaman-curry','crispy-chicken-battered',9.5]]);
+  await page.evaluate(()=>{window.basket.length=0;renderOrder();});
+  await page.keyboard.press('Escape');
+  await page.locator('#menu-overlay').waitFor({state:'hidden'});
+  console.log('Ask Chef Rung: availability failure, blocked dish, allergy referral and exact protein basket handoff passed.');
   await hero.press('Enter');
   await page.locator('#menu-overlay').waitFor({state: 'visible'});
   assert.equal(await page.locator(':focus').getAttribute('id'), 'menu-overlay-close');
