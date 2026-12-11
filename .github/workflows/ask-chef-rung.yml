@@ -1,0 +1,23 @@
+name: Ask Chef Rung prototype checks
+on:
+  pull_request:
+    paths:
+      - 'ask-chef-rung*'
+      - 'customer-menu-catalogue.js'
+      - 'tests/ask-chef-rung*'
+      - '.github/workflows/ask-chef-rung.yml'
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/ask-chef-rung.test.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ask-chef-rung-browser.cjs
