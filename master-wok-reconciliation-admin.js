@@ -5,8 +5,8 @@
    try{const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(6000)});return response.ok&&(await response.json()).enabled===true;}
    catch(_){return false;}
   }
-  const [legacyEnabled,masterWokEnabled]=await Promise.all([
-   enabled('/admin-api/legacy-end-of-day'),enabled('/api/payments')
+  const [legacyEnabled,masterWokEnabled,refundEnabled]=await Promise.all([
+   enabled('/admin-api/legacy-end-of-day'),enabled('/api/payments'),fetch('/admin-api/legacy-refunds',{cache:'no-store',signal:AbortSignal.timeout(6000)}).then(async r=>r.ok?(await r.json()).enabled===true:null).catch(()=>null)
   ]);
   if(!legacyEnabled&&!masterWokEnabled)return;
   const paymentLookup=legacyEnabled?'/admin-api/legacy-payment-preflight':'/admin-api/payments';
@@ -42,7 +42,14 @@
    e.preventDefault();if(busy)return;busy=true;report=null;print.disabled=true;preview.replaceChildren();status.textContent='Loading orders and recorded payments…';
    const date=form.elements.date.value,cash=form.elements.cash.value;
    form.querySelectorAll('input,button').forEach(n=>n.disabled=true);
-   try{const orders=await loadOrders(date),payments=await loadPayments(orders);report=api.buildReport({date,orders,payments,countedCash:cash===''?null:cash});
+   try{const orders=await loadOrders(date),payments=await loadPayments(orders);let refunds=null;
+    if(refundEnabled===null)throw Error('Refund reporting availability could not be checked. Refresh before printing.');
+    if(refundEnabled){
+     const rr=await fetch('/admin-api/legacy-refunds',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'day',date}),signal:AbortSignal.timeout(25000)});const rd=await rr.json();
+     if(!rr.ok||rd.success!==true||rd.date!==date||!Array.isArray(rd.refunds))throw Error('Refund details could not be verified. No partial receipt will be printed.');
+     refunds=rd.refunds;
+    }
+    report=api.buildReport({date,orders,payments,refunds,countedCash:cash===''?null:cash});
     const iframe=document.createElement('iframe');iframe.title='Receipt preview';iframe.style.cssText='width:100%;height:500px;border:1px solid #ddd;margin-top:16px';iframe.setAttribute('sandbox','');iframe.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>'+api.css+'</style></head><body>'+api.receiptHTML(report)+'</body></html>';preview.append(iframe);print.disabled=false;
     status.textContent=report.exceptions.length?`${report.exceptions.length} check(s) need attention. Review before printing.`:'Receipt ready. Please check the figures before printing.';
    }catch(error){status.textContent=error.message;}finally{busy=false;form.querySelectorAll('input,button').forEach(n=>n.disabled=false);}
