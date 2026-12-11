@@ -25,7 +25,7 @@ export function createHandler({validate=cloudflareAccessPlugin,fetch=globalThis.
     if(new TextEncoder().encode(raw).length>4096)return json({error:'Request too large'},413);
     let payload;
     try{payload=JSON.parse(raw)}catch(_){return json({error:'Invalid JSON'},400)}
-    if(!payload||Array.isArray(payload)||typeof payload!=='object'||!['read','record','day'].includes(payload.action))return json({error:'Refund payload required'},400);
+    if(!payload||Array.isArray(payload)||typeof payload!=='object'||!['read','record','day','historical_payment'].includes(payload.action))return json({error:'Refund payload required'},400);
     // The authenticated Access assertion, never browser JSON, supplies staff identity.
     const {staffActor: _ignoredStaffActor, ...trustedPayload}=payload;
     const response=await fetch(new URL('/admin-legacy-refunds',

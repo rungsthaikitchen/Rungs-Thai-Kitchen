@@ -2864,9 +2864,9 @@ if (allergenBtn) {
 
     tbody.appendChild(tr);
     tbody.appendChild(detailsRow);
-    if (o.paid === true && o.is_test === false && o.capacity_scheduler === 'LEGACY') {
+    if (o.is_test === false && o.capacity_scheduler === 'LEGACY' && (o.paid === true || ['accepted','confirmed','customer_accepted_time','completed'].includes(String(o.status).toLowerCase()))) {
       const refundActions=tr.querySelector('[data-amend-order]')?.parentElement;
-      if(refundActions)import('/legacy-refund-admin.mjs?v=20261211')
+      if(refundActions)import('/legacy-refund-admin.mjs?v=historical-20261211')
        .then(({mountRefundControl})=>mountRefundControl({order:o,container:refundActions}))
        .catch(()=>{});
     }
