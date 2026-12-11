@@ -75,7 +75,10 @@ const server=http.createServer(async(req,res)=>{
    }});return proxy;
   };
   window.supabase={createClient:()=>({from:query,functions:{invoke:async(name)=>name==='geocode-address'?{data:{ok:true,customer_lat:53.7445,customer_lng:-1.5766},error:null}:{data:null,error:null}},rpc:async (name,payload)=>{
-   if(name!=='submit_legacy_order_with_contact')return {data:{assigned:123},error:null};
+   if(name!=='submit_legacy_order_with_contact'&&name!=='submit_available_legacy_order')return {data:{assigned:123},error:null};
+   // Contact fixture exercises the real contact SQL; capture the guarded RPC's
+   // item payload separately, since its atomic writer has its own SQL tests.
+   window.__sbWrites.push({rpc:name,payload});
    const response=await fetch('/fixture-contact',{method:'POST',body:JSON.stringify(payload)});
    return response.json();
   }})};
@@ -345,15 +348,18 @@ const server=http.createServer(async(req,res)=>{
   await page.waitForFunction(()=>window.basket.length===0||document.getElementById('checkout-msg').textContent.includes('failed'),null,{timeout:30000});
   const result=await page.evaluate(()=>({basketCount:window.basket.length,message:document.getElementById('checkout-msg').textContent,writes:window.__sbWrites,totals:window.__lastOrderTotals}));
   assert.equal(result.basketCount,0,JSON.stringify({result,errors}));
-  assert.ok(result.writes.some(write=>write.table==='order_items'&&write.payload?.[0]?.item_note==='No onions <please>'));
+  const guardedWrite=result.writes.filter(write=>write.rpc==='submit_available_legacy_order').at(-1);
+  assert.ok(guardedWrite,'Expected guarded checkout RPC');
+  assert.equal(guardedWrite.payload.items_data[0].item_note,'No onions <please>');
+  assert.ok(!result.writes.some(write=>write.table==='order_items'&&write.action==='insert'),'Guarded checkout must not insert lines separately');
   assert.equal(result.totals.total,expectedTotal);
   if(crispy){
-   const items=result.writes.filter(w=>w.table==='order_items'&&w.action==='insert').at(-1).payload;
+   const items=guardedWrite.payload.items_data;
    assert.deepEqual(items.map(i=>[i.item_id,i.modifiers[0].id,i.unit_price,i.kitchen_load]),[
     ['green-curry','crispy-chicken-battered',9.5,1],
     ['stir-pepper','crispy-chicken',9,1]
    ]);
-   console.log('LEGACY checkout persisted both Crispy Chicken preparations at £18.50 with unchanged kitchen load.');
+   console.log('LEGACY guarded checkout submitted both Crispy Chicken preparations at £18.50 with unchanged kitchen load.');
   }
   }
   assert.deepEqual(errors,[]);
