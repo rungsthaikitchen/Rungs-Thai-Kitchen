@@ -4857,7 +4857,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const phone = ($("cust-phone")?.value || "").trim();
       const address = ($("cust-address")?.value || "").trim();
 
-      const orderType = document.querySelector('input[name="order-type"]:checked')?.value || "collection";
+      const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'delivery';
       const notes = ($("cust-notes")?.value || "").trim() || null;
 
       // Minimal validation
