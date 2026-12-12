@@ -6,7 +6,7 @@ function updateCheckoutOrderSummary() {
   const box = document.getElementById('checkout-order-summary');
   if (!box) return;
 
-  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'collection';
+  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'delivery';
   const address = document.getElementById('cust-address')?.value || '';
 
   if (orderType === 'delivery') {
@@ -24,7 +24,7 @@ function updateCheckoutOrderSummary() {
   }
 }
 function updateAddressRequirement() {
-				  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'collection';
+				  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'delivery';
 				  const addr = document.getElementById('cust-address');
 				  const hint = document.getElementById('addr-required-hint');
 
@@ -55,7 +55,7 @@ function hidePreferredTimeMessage() {
 }
 function updateCheckoutSubmitButton() {
 			  const submitBtn = context.checkoutForm?.querySelector('button[type="submit"], input[type="submit"]');
-			  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'collection';
+			  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'delivery';
 			  const quote = window.deliveryQuoteState || context.deliveryQuoteState;
 
 			  if (!submitBtn) return;
