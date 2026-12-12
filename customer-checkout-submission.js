@@ -155,10 +155,15 @@ if (!selectedTimeIsAllowed) {
     const email     = document.getElementById('cust-email').value.trim();
     const phone     = document.getElementById('cust-phone').value.trim();
     const address   = document.getElementById('cust-address').value.trim();
-    const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'collection';
+    const orderType = document.querySelector('input[name="order-type"]:checked')?.value;
+    if (orderType !== 'delivery') {
+      context.checkoutMsg.style.color = '#b02a2a';
+      context.checkoutMsg.textContent = 'We now operate on a delivery-only basis. Please select delivery.';
+      return;
+    }
     if (orderType === 'delivery' && window.isCollectionOnlyOrderDate?.(document.getElementById('cust-preferred-date')?.value)) {
       context.checkoutMsg.style.color = '#b02a2a';
-      context.checkoutMsg.textContent = 'Delivery is unavailable on Saturday 31 October. Please select Collection.';
+      context.checkoutMsg.textContent = 'Delivery is unavailable on this date. Please select another date.';
       isSubmittingOrder = false;
       if (submitBtn) submitBtn.disabled = false;
       return;
@@ -173,7 +178,7 @@ if (!selectedTimeIsAllowed) {
     const preferredInput   = document.getElementById('cust-preferred-time');
     const preferredTimeRaw = preferredInput ? preferredInput.value : "";
     if (orderType === 'delivery' && window.isLateDeliverySlot(preferredTimeRaw.slice(0, 10), preferredTimeRaw.slice(11, 16))) {
-      (0, context.showPreferredTimeMessage)('Please choose collection for slots from 7:30pm.');
+      (0, context.showPreferredTimeMessage)('Please choose an earlier delivery time.');
       return;
     }
     const selectedLocal    = preferredTimeRaw ? new Date(preferredTimeRaw) : null;
@@ -429,7 +434,7 @@ if (!hasFreeDelivery && (!routeMilesNow || routeMilesNow <= 0)) {
 				  }
 
 				  if (latestTotals.delivery_fee === null || latestTotals.delivery_fee === undefined) {
-					alert("We could not calculate delivery for this address. Please check the address or choose collection.");
+					alert("We could not calculate delivery for this address. Please check the address.");
 					return;
 				  }
 				}
