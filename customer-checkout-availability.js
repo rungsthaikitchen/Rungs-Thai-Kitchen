@@ -69,7 +69,7 @@ function basketReviewClosureMessage(dateString, timeString = '') {
   if (timeString) return closedAt(timeString)
     ? 'We’re closed at that time. Please choose another time or date. Your basket is saved.' : '';
   const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-  const end = minutes(context.OPEN_WINDOW.end) + (typeof context.KITCHEN_OVERRUN_MINUTES === 'number' ? context.KITCHEN_OVERRUN_MINUTES : 60);
+  const end = minutes(context.OPEN_WINDOW.end) + (typeof context.KITCHEN_OVERRUN_MINUTES === 'number' ? context.KITCHEN_OVERRUN_MINUTES : 0);
   for (let minute = minutes(context.OPEN_WINDOW.start); minute <= end; minute += 5) {
     const time = String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0');
     if (!closedAt(time)) return '';
@@ -127,7 +127,7 @@ function showUnavailableBasketDialog({availabilityUnknown = false} = {}) {
         + '<label>Your name <input name="name" autocomplete="name" required maxlength="200"></label><br>'
         + '<label>Phone number <input name="phone" type="tel" autocomplete="tel" required maxlength="40"></label><br>'
         + '<label>Preferred date <input name="date" type="date" required></label><br>'
-        + '<label>Preferred time <input name="time" type="time" step="300" min="17:00" max="22:00" required></label>'
+        + '<label>Preferred time <input name="time" type="time" step="300" min="17:00" max="21:00" required></label>'
         + '<p>We will check the basket and discuss what we can arrange. Please call if you need an immediate answer.</p>'
         + '<button type="submit">Send basket for review</button><p role="status" aria-live="polite"></p>';
       form.elements.name.value = document.getElementById('cust-name')?.value || '';
