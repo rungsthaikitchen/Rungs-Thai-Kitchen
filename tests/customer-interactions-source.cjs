@@ -14,6 +14,8 @@ function reconstructCustomerInteractions(root=path.join(__dirname,'..')){
    assert.equal(source.split(current).length, 2);
    source=source.replace(current,historical);
  }
+ // Reverse only the reviewed delivery-only default changes for historical reconstruction.
+ for(const [current,historical] of [["  return selected ? selected.value : \"delivery\";\r","  return selected ? selected.value : \"collection\";\r"],["  return selected ? selected.value : \"delivery\";\r","  return selected ? selected.value : \"collection\";\r"]]) { assert.equal(source.split(current).length,2); source=source.replace(current,historical); }
  for(const r of e.regions){let reversed=r.after;for(const fn of e.functions)reversed=reversed.replaceAll('(0, context.'+fn+')',fn);for(const dep of e.dependencies)reversed=reversed.replaceAll('context.'+dep,dep);assert.equal(reversed,r.before);assert.ok(extractionModule.includes(r.after));assert.equal(source.split(r.wrapper).length,2);source=source.replace(r.wrapper,r.before);}
  assert.equal(source.split(e.initialization).length,2);source=source.replace(e.initialization,'');assert.equal(hash(source),e.originalSha256);return source;
 }
