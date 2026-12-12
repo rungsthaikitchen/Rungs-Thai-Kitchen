@@ -3171,6 +3171,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 
         <!-- Our Food -->
         <!--<div class="card-spacer">-->
+		<div role="note" style="margin:12px 0;padding:14px;border:1px solid #c77b20;border-radius:10px"><strong>We are now delivery-only.</strong> Thank you for your understanding and continued support. Delivery is available Wednesday to Saturday, 5pm–9pm, subject to availability.</div>
 		<div id="late-collection-home" role="status" style="display:none;margin:12px 0;padding:14px;background:#fff4df;color:#55330a"><strong>Collection only from 7:30pm tonight.</strong> Delivery slots are available before 7:30pm, subject to availability.</div>
 		<div id="collection-only-home" role="status" style="display:none;margin:12px 0;padding:14px;border:2px solid #c77b20;border-radius:10px;background:#fff4df;color:#55330a"><strong>🎧 Saturday 31 October — COLLECTION ONLY!</strong><div>Sam’s swapping the fryer for the DJ decks! We’re open 5–9pm as usual, but deliveries aren’t available today. Please order for collection.</div></div>
 <div class="card" id="our-food" style="margin-top:8px">
@@ -3366,7 +3367,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 
     <p class="payment-message">
       We’re working hard to bring secure online payments to the website as soon as possible.<br>
-      In the meantime, you can pay by <strong>cash or card on collection or delivery</strong>.
+      In the meantime, you can pay by <strong>cash or card on delivery</strong>.
     </p>
 
     <div class="payment-icons">
@@ -3532,7 +3533,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
     const collection = document.getElementById('order-type-collection');
     if (option) option.style.display = restricted ? 'none' : '';
     if (delivery) delivery.disabled = restricted;
-    if (restricted && delivery?.checked && collection) {
+    if (restricted && delivery?.checked && collection && !collection.disabled) {
       collection.checked = true;
       collection.dispatchEvent(new Event('change', {bubbles:true}));
     }
@@ -3563,12 +3564,12 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
       </div>
 <form id="checkout-form" class="form-grid">
         <section class="checkout-step">
-          <h3>Collection or delivery</h3>
+          <h3>Delivery</h3><p>We now operate on a delivery-only basis. Please enter your delivery address to continue.</p>
         <div class="field">
           <span class="checkout-field-label">Order type</span>
           <div class="checkout-type-options" role="group" aria-label="Order type">
-            <label><input type="radio" name="order-type" id="order-type-collection" value="collection" checked> Collection</label>
-            <label id="delivery-order-option"><input type="radio" name="order-type" id="order-type-delivery" value="delivery"> Delivery</label>
+            <label hidden style="display:none"><input type="radio" name="order-type" id="order-type-collection" value="collection" disabled> Collection</label>
+            <label id="delivery-order-option"><input type="radio" name="order-type" id="order-type-delivery" value="delivery" checked> Delivery</label>
           </div>
 
         </div>
@@ -3609,7 +3610,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
           <h3>Choose a date and time</h3>
         <!-- Preferred date / time -->
 <div class="field">
-  <label>Preferred collection/delivery date &amp; time</label>
+  <label>Preferred delivery date &amp; time</label>
 
   <div class="row-2">
 
@@ -3685,7 +3686,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
         </div>
 		<!-- Communication Preference -->
 			<div class="field">
-			  <label>How should we contact you about collection/delivery times?</label>
+			  <label>How should we contact you about delivery times?</label>
 			  <div style="display:flex;gap:12px;align-items:center;margin-top:6px">
 				<label>
 				  <input type="radio" name="communication_preference" value="email">
@@ -3753,7 +3754,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 		</label>
 		<label>
 		  <input type="radio" name="paymentPreference" value="on_arrival">
-		  Pay on collection/delivery
+		  Pay on delivery
 		</label>
 	  </div>
 	</div>-->
@@ -4856,7 +4857,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const phone = ($("cust-phone")?.value || "").trim();
       const address = ($("cust-address")?.value || "").trim();
 
-      const orderType = document.querySelector('input[name="order-type"]:checked')?.value || "collection";
+      const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'delivery';
       const notes = ($("cust-notes")?.value || "").trim() || null;
 
       // Minimal validation

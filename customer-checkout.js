@@ -362,7 +362,7 @@ const KITCHEN_START_MINUTE = 30;
 
 // System-generated alternative fulfilment times may extend
 // beyond the normal customer-selectable closing time.
-const KITCHEN_OVERRUN_MINUTES = 60;
+const KITCHEN_OVERRUN_MINUTES = 0;
 
 // Kitchen scheduling:
 // 1 Chef Rung workload unit = 5 continuous minutes

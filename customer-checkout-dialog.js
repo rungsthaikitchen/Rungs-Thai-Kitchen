@@ -66,12 +66,9 @@ if (context.SERVICE_STATE.mode === 'paused') {
   return;
 }
 
-        // Keep the customer's choice when reopening this checkout. Only use
-        // the initial collection default when neither option is selected.
-        if (!document.querySelector('input[name="order-type"]:checked')) {
-          const collection = document.querySelector('input[name="order-type"][value="collection"]');
-          if (collection) collection.checked = true;
-        }
+        // Planning policy: delivery is the only permitted fulfilment type.
+        const delivery = document.querySelector('input[name="order-type"][value="delivery"]');
+        if (delivery) delivery.checked = true;
 
         // Refresh closures / fully-booked periods whenever checkout opens.
 // This prevents a customer using stale blackout data from an older page load.

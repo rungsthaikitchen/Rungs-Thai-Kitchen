@@ -18,12 +18,12 @@ test('display registration and creation perform no DOM work',()=>{
 });
 test('actual display module preserves summaries, address requirements and submit states',()=>{
  for(const type of ['collection','delivery',null])for(const quote of [{},{loading:true},{eligible:false},{eligible:true},{loading:true,eligible:false}])for(const tag of ['BUTTON','INPUT'])for(const address of ['', 'Example address']){
-  const f=fixture(type,quote,tag),g=fixture(type,quote,tag);f.nodes['cust-address'].value=g.nodes['cust-address'].value=address;
+  const f=fixture(type,quote,tag),g=fixture(type??'delivery',quote,tag);f.nodes['cust-address'].value=g.nodes['cust-address'].value=address;
   const actual=create(f),old=baseline(g);
   for(const name of ['updateCheckoutOrderSummary','updateAddressRequirement','updateCheckoutSubmitButton']){actual[name]();old[name]();}
-  if(type==='delivery'&&!address){assert.equal(f.button.textContent||f.button.value,'Enter delivery address');assert.equal(f.button.disabled,true);}else assert.deepEqual(state(f),state(g));
-  assert.equal(f.nodes['cust-address'].required,type==='delivery');
-  assert.equal(f.button.disabled,type==='delivery'&&(!address||!!(quote.loading||quote.eligible===false)));
+  if(type!=='collection'&&!address){assert.equal(f.button.textContent||f.button.value,'Enter delivery address');assert.equal(f.button.disabled,true);}else assert.deepEqual(state(f),state(g));
+  assert.equal(f.nodes['cust-address'].required,type!=='collection');
+  assert.equal(f.button.disabled,type!=='collection'&&(!address||!!(quote.loading||quote.eligible===false)));
  }
 });
 test('live quote replacement updates the label and clears disabled styling and title',()=>{

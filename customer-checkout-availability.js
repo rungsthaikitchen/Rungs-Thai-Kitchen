@@ -44,7 +44,7 @@ let masterWokUnverifiedTimes=new Set();
 let masterWokDriverBusyTimes=new Set();
 let preferredTimeGeneration=0;
 function availabilityBasketKey(){return JSON.stringify((window.basket||[]).map(line=>[line.itemId,line.qty,(line.mods||[]).map(m=>m.id),line.spice??null,line.item_note||null]));}
-function availabilityContextKey(date){return JSON.stringify([date,availabilityBasketKey(),document.querySelector('input[name="order-type"]:checked')?.value||'collection',document.getElementById('cust-address')?.value?.trim()||'']);}
+function availabilityContextKey(date){return JSON.stringify([date,availabilityBasketKey(),document.querySelector('input[name="order-type"]:checked')?.value||'delivery',document.getElementById('cust-address')?.value?.trim()||'']);}
 let lastAvailabilityBasketKey=availabilityBasketKey();
 window.addEventListener('rtk:basket-changed',()=>{
  const key=availabilityBasketKey();if(key===lastAvailabilityBasketKey)return;lastAvailabilityBasketKey=key;
@@ -69,7 +69,7 @@ function basketReviewClosureMessage(dateString, timeString = '') {
   if (timeString) return closedAt(timeString)
     ? 'We’re closed at that time. Please choose another time or date. Your basket is saved.' : '';
   const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-  const end = minutes(context.OPEN_WINDOW.end) + (typeof context.KITCHEN_OVERRUN_MINUTES === 'number' ? context.KITCHEN_OVERRUN_MINUTES : 60);
+  const end = minutes(context.OPEN_WINDOW.end) + (typeof context.KITCHEN_OVERRUN_MINUTES === 'number' ? context.KITCHEN_OVERRUN_MINUTES : 0);
   for (let minute = minutes(context.OPEN_WINDOW.start); minute <= end; minute += 5) {
     const time = String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0');
     if (!closedAt(time)) return '';
@@ -106,11 +106,11 @@ function showUnavailableBasketDialog({availabilityUnknown = false} = {}) {
     dialog.setAttribute('aria-labelledby', 'unavailable-basket-title');
     dialog.style.cssText = 'max-width:420px;width:calc(100% - 48px);padding:24px;border:0;border-radius:16px;color:#18222c;background:white;box-sizing:border-box;max-height:85vh;overflow-y:auto';
     dialog.innerHTML = '<h2 id="unavailable-basket-title">Let’s arrange your order</h2>'
-      + '<p>We couldn’t find an online collection time for this combination of dishes. Please call us on <a href="tel:01134699564">0113 469 9564</a> so we can help arrange it. Your basket is saved here.</p>'
+      + '<p>We couldn’t find an online delivery time for this combination of dishes. Please call us on <a href="tel:01134699564">0113 469 9564</a> so we can help arrange it. Your basket is saved here.</p>'
       + '<form method="dialog"><button type="submit" autofocus>Back to checkout</button></form>';
     document.body.appendChild(dialog);
   }
-  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'collection';
+  const orderType = document.querySelector('input[name="order-type"]:checked')?.value || 'delivery';
   const introduction = availabilityUnknown
     ? 'Online times could not be checked. '
     : 'We couldn’t find an online ' + (orderType === 'delivery' ? 'delivery' : 'collection') + ' time for this combination of dishes. ';
@@ -127,7 +127,7 @@ function showUnavailableBasketDialog({availabilityUnknown = false} = {}) {
         + '<label>Your name <input name="name" autocomplete="name" required maxlength="200"></label><br>'
         + '<label>Phone number <input name="phone" type="tel" autocomplete="tel" required maxlength="40"></label><br>'
         + '<label>Preferred date <input name="date" type="date" required></label><br>'
-        + '<label>Preferred time <input name="time" type="time" step="300" min="17:00" max="22:00" required></label>'
+        + '<label>Preferred time <input name="time" type="time" step="300" min="17:00" max="21:00" required></label>'
         + '<p>We will check the basket and discuss what we can arrange. Please call if you need an immediate answer.</p>'
         + '<button type="submit">Send basket for review</button><p role="status" aria-live="polite"></p>';
       form.elements.name.value = document.getElementById('cust-name')?.value || '';
@@ -143,7 +143,7 @@ function showUnavailableBasketDialog({availabilityUnknown = false} = {}) {
         try {
           const result = await window.RTKBasketReview.submit({
             customer:{name:form.elements.name.value.trim(),phone:form.elements.phone.value.trim()},
-            orderType:document.querySelector('input[name="order-type"]:checked')?.value || 'collection',
+            orderType:document.querySelector('input[name="order-type"]:checked')?.value || 'delivery',
             deliveryAddress:document.getElementById('cust-address')?.value?.trim() || '',
             preferredTime:window.RTKBasketReview.londonTime(form.elements.date.value,form.elements.time.value),
             items:context.basket.map(line=>({item_id:line.itemId,qty:line.qty,
@@ -175,7 +175,7 @@ async function populatePreferredTimeSelect(dateString) {
   }
 
   if (stopExpiredBasketReview(dateString)) return;
-  const hintOrderType=document.querySelector('input[name="order-type"]:checked')?.value||'collection';
+  const hintOrderType=document.querySelector('input[name="order-type"]:checked')?.value||'delivery';
   if(hintOrderType==='delivery'&&!(document.getElementById('cust-address')?.value||'').trim()){
     clearPreferredTimeSelect('Enter your delivery address first');
     (0, context.showPreferredTimeMessage)('Enter your delivery address to see arrival times.');
@@ -253,7 +253,7 @@ try {
   const hintEnd=(isToday&&now<=end)||window.RTKApprovedReview?.token?extendedEnd:end;
   for(let slot=new Date(start);slot<=hintEnd;slot=new Date(slot.getTime()+5*60*1000))times.push(slot.toISOString());
   const preview=await window.RTKBookingClient.availability({times,reviewApprovalToken:window.RTKApprovedReview?.token,
-    orderType:document.querySelector('input[name="order-type"]:checked')?.value||'collection',
+    orderType:document.querySelector('input[name="order-type"]:checked')?.value||'delivery',
     address:document.getElementById('cust-address')?.value?.trim()||'',items:context.basket.map(line=>({
     item_id:line.itemId,qty:line.qty,modifiers:(line.mods||[]).map(mod=>({id:mod.id})),
     spice:line.spice??null,item_note:line.item_note||null}))}, {onProgress:({completed,total})=>{
