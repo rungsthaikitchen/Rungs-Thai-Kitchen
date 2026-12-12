@@ -3532,7 +3532,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
     const collection = document.getElementById('order-type-collection');
     if (option) option.style.display = restricted ? 'none' : '';
     if (delivery) delivery.disabled = restricted;
-    if (restricted && delivery?.checked && collection) {
+    if (restricted && delivery?.checked && collection && !collection.disabled) {
       collection.checked = true;
       collection.dispatchEvent(new Event('change', {bubbles:true}));
     }
@@ -3567,8 +3567,8 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
         <div class="field">
           <span class="checkout-field-label">Order type</span>
           <div class="checkout-type-options" role="group" aria-label="Order type">
-            <label><input type="radio" name="order-type" id="order-type-collection" value="collection" checked> Collection</label>
-            <label id="delivery-order-option"><input type="radio" name="order-type" id="order-type-delivery" value="delivery"> Delivery</label>
+            <label hidden style="display:none"><input type="radio" name="order-type" id="order-type-collection" value="collection" disabled> Collection</label>
+            <label id="delivery-order-option"><input type="radio" name="order-type" id="order-type-delivery" value="delivery" checked> Delivery</label>
           </div>
 
         </div>
