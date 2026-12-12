@@ -80,6 +80,7 @@ const server=http.createServer(async(req,res)=>{
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.hostname==='127.0.0.1')return route.continue();
+  if(url.pathname.includes('get-delivery-route-quote'))return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,routeMiles:1})});
   if(url.pathname.includes('send-order-confirmation'))confirmationRequests.push(route.request().postDataJSON());
   if(url.pathname.includes('loyalty-balance')){loyaltyRequests.push(route.request().postDataJSON());return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,loyalty:{points_balance:0,reward_available:0}})});}
   if(url.pathname.includes('supabase.js')||url.pathname.includes('jspdf'))return route.fulfill({contentType:'text/javascript',body:''});
@@ -252,7 +253,8 @@ const server=http.createServer(async(req,res)=>{
    {name: 'Telephone fixture', phone: '07700900124', trigger: page.locator('#menu-checkout-btn'), returnTo: menuLink},
   ];
   for(const {name, phone, trigger, returnTo, crispy} of journeys){
-  const expectedTotal=crispy?18.5:9;
+  const foodTotal=crispy?18.5:9;
+  const expectedTotal=foodTotal+2;
   if(crispy){
    await menuLink.press('Enter');
    await menu.waitFor({state:'visible'});
@@ -273,10 +275,12 @@ const server=http.createServer(async(req,res)=>{
   await trigger.waitFor({state: 'visible', timeout: 10000});
   await trigger.press('Enter');
   await checkout.waitFor({state: 'visible', timeout: 10000});
-  for (const title of ['Collection or delivery', 'Your details', 'Choose a date and time', 'Order notes and updates', 'Price breakdown']) {
+  for (const title of ['Delivery', 'Your details', 'Choose a date and time', 'Order notes and updates', 'Price breakdown']) {
    assert.ok(await checkout.getByRole('heading', {name: title, exact: true}).isVisible(), title);
   }
-  assert.equal(await checkout.locator('#checkout-total').textContent(), '£'+expectedTotal.toFixed(2));
+  assert.ok(await checkout.locator('#order-type-delivery').isChecked());
+  assert.ok(await checkout.locator('#order-type-collection').isDisabled());
+  assert.ok(!await checkout.locator('#order-type-collection').isVisible());
   assert.ok(await checkoutClose.evaluate(button => button === document.activeElement),
    'Checkout should focus Close when it opens');
   await checkout.getByRole('button', {name: 'Cancel', exact: true}).press('Enter');
@@ -289,15 +293,15 @@ const server=http.createServer(async(req,res)=>{
   const collection = checkout.locator('#order-type-collection');
   const address = checkout.locator('#cust-address');
   const note = checkout.locator('#delivery-note');
-  await delivery.check();
+  assert.ok(await delivery.isChecked());
   await page.waitForFunction(() => document.getElementById('delivery-note').textContent.includes('Enter your full delivery address'));
   assert.equal(await note.getAttribute('class'), 'muted small');
   assert.ok(await checkout.locator('#checkout-submit').isDisabled());
   await address.fill('30 Topcliffe Mews, Morley, LS27 8UL');
   await page.waitForFunction(() => document.getElementById('delivery-note').textContent.includes('Delivery £'));
   assert.ok(await checkout.locator('#checkout-submit').isEnabled());
-  await collection.check();
-  await address.fill('');
+  assert.ok(await collection.isDisabled());
+  assert.equal(await checkout.locator('#checkout-total').textContent(), '£'+expectedTotal.toFixed(2));
   await page.locator('#cust-name').fill(name);
   await page.locator('#cust-email').fill(process.env.MW_BROWSER_EMAIL||'browser@example.invalid');
   await page.locator('#cust-phone').fill(phone);
@@ -313,6 +317,7 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(result.basketCount,0,JSON.stringify({result,errors}));
   assert.ok(result.writes.some(write=>write.table==='order_items'&&write.payload?.[0]?.item_note==='No onions <please>'));
   assert.equal(result.totals.total,expectedTotal);
+  assert.equal(confirmationRequests.at(-1).order_type,'delivery');
   if(crispy){
    const items=result.writes.filter(w=>w.table==='order_items'&&w.action==='insert').at(-1).payload;
    assert.deepEqual(items.map(i=>[i.item_id,i.modifiers[0].id,i.unit_price,i.kitchen_load]),[
