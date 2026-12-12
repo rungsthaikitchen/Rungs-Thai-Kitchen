@@ -2,7 +2,7 @@
   var DELIVERY_FREE_THRESHOLD = 30;
   function getSelectedOrderType() {
   const selected = document.querySelector('input[name="order-type"]:checked');
-  return selected ? selected.value : "collection";
+  return selected ? selected.value : "delivery";
 }
 
 	document.addEventListener('DOMContentLoaded', () => {
@@ -91,7 +91,7 @@ function calculateBandFee(...args){return deliveryQuotes.calculateBandFee(...arg
 
 function getSelectedOrderType() {
   const selected = document.querySelector('input[name="order-type"]:checked');
-  return selected ? selected.value : "collection";
+  return selected ? selected.value : "delivery";
 }
 
 function getPreDiscountFoodSubtotal() {
