@@ -135,8 +135,17 @@ const server=http.createServer(async(req,res)=>{
   });
   assert.ok(headerLayout.sideBySide, 'Header logo should sit to the left of navigation');
   assert.ok(headerLayout.height <= 165, 'Mobile header is too tall: ' + headerLayout.height);
-  const headerGap = await page.evaluate(() => document.querySelector('.rtk-hero').getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom);
-  assert.ok(headerGap >= 0 && headerGap <= 36, 'Unexpected header-to-hero gap: ' + headerGap);
+  const deliveryNotice = page.locator('#delivery-only-notice');
+  assert.ok(await deliveryNotice.isVisible(), 'Delivery-only notice must be visible');
+  const bannerLayout = await page.evaluate(() => {
+   const header = document.querySelector('.site-header').getBoundingClientRect();
+   const notice = document.querySelector('#delivery-only-notice').getBoundingClientRect();
+   const hero = document.querySelector('.rtk-hero').getBoundingClientRect();
+   return {before: notice.top-header.bottom, after: hero.top-notice.bottom, height: notice.height, width: notice.width, heroWidth: hero.width};
+  });
+  assert.ok(bannerLayout.before >= 0 && bannerLayout.after >= 0, 'Delivery notice must sit between header and hero without overlap');
+  assert.ok(bannerLayout.before + bannerLayout.after <= 36, 'Unexpected empty space around delivery notice: '+JSON.stringify(bannerLayout));
+  assert.ok(bannerLayout.height <= 100 && Math.abs(bannerLayout.width-bannerLayout.heroWidth) <= 2, 'Delivery notice must remain compact and full width: '+JSON.stringify(bannerLayout));
   assert.equal(await page.locator('#rtk-hero-video').getAttribute('src'), 'Videos/stirfry-hero-portrait.mp4');
   await hero.press('Enter');
   await page.locator('#menu-overlay').waitFor({state: 'visible'});
