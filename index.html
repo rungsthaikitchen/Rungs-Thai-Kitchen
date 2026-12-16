@@ -1584,76 +1584,6 @@ footer {
   flex-shrink: 0;
 }
 
-/* Location card above footer */
-#location-card {
-  background: rgba(255,255,255,0.8);             /* tweak to match your theme */
-  color: #000;
-  padding: 24px 16px;
-  border-radius: 10px;
-  margin-bottom: 200px
-}
-
-.location-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
-  gap: 20px;
-  align-items: flex-start;
-}
-
-/* Stack on small screens */
-@media (max-width: 768px) {
-  .location-inner {
-    grid-template-columns: 1fr;
-  }
-}
-
-.location-map-wrapper {
-  width: 100%;
-}
-
-#delivery-map {
-  width: 100%;
-  height: 260px;      /* change height if you want */
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-/* Custom branded map marker */
-.brand-marker {
-  background: transparent;
-  border: none;
-}
-
-.brand-marker-inner {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #16205B 0%, #b02a2a 100%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
-  position: relative;
-}
-
-/* Little "pin" point under the circle */
-.brand-marker-inner::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  transform: translateX(-50%);
-  width: 8px;
-  height: 8px;
-  background: #b02a2a;
-  border-radius: 50%;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-}
-
-/* Optional: make text consistent with rest of site */
-#location-card .muted a {
-  color: inherit;
-  text-decoration: underline;
-}
-
 /* Remove the outer card effect from the footer wrapper */
 footer#contact {
   background: transparent;
@@ -1757,7 +1687,6 @@ body.menu-open .menu-fab {
 /* Base content: cards, main sections, map, footer */
 main,
 #order-panel,
-#location-card,
 footer#contact,
 footer#contact .footer-inner {
   position: relative;
@@ -2678,17 +2607,17 @@ body.overlay-open {
   }
   #menu-fab:not(.hidden) { opacity: 1; }
   body.menu-open #menu-fab { opacity: 0; }
-  #about, #our-food, #allergens, #order-panel, #location-card, .payment-card {
+  #about, #our-food, #allergens, #order-panel, .payment-card {
     background: rgba(255,250,246,.96);
     border: 1px solid var(--rtk-border);
     border-radius: 18px;
     box-shadow: 0 8px 24px rgba(95,56,32,.08);
   }
-  #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact {
+  #about, #our-food, #allergens, #order-panel, .payment-section, footer#contact {
     margin-top: 28px !important;
     margin-bottom: 0 !important;
   }
-  #about h3, #our-food h3, #allergens h3, #order-panel h3, #location-card h3, .payment-title {
+  #about h3, #our-food h3, #allergens h3, #order-panel h3, .payment-title {
     color: var(--rtk-ink);
   }
   #menu-category-nav { background: var(--rtk-surface); }
@@ -2711,7 +2640,7 @@ body.overlay-open {
   footer#contact a { color: #ffb74d; }
   @media (max-width: 640px) {
     .site-header { margin-bottom: 12px !important; }
-    #about, #our-food, #allergens, #order-panel, #location-card, .payment-section, footer#contact { margin-top: 18px !important; }
+    #about, #our-food, #allergens, #order-panel, .payment-section, footer#contact { margin-top: 18px !important; }
   }
 </style>
 
@@ -3123,7 +3052,7 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 
 
     <main>
-      <div id="delivery-only-notice" role="note" style="margin:0 0 12px;padding:10px 16px;background:#f8e8d4;color:#593e2e;border:1px solid #d7b58c;border-radius:10px;text-align:center;line-height:1.5;font-size:1rem">🚗 <strong>We are now delivery-only.</strong> Wednesday–Saturday, 5pm–9pm.</div>
+      <div id="delivery-only-notice" role="note" style="margin:0 0 12px;padding:10px 16px;background:#f8e8d4;color:#593e2e;border:1px solid #d7b58c;border-radius:10px;text-align:center;line-height:1.5;font-size:1rem">🚗 <strong>We are now delivery-only.</strong> Delivery within a 3-mile radius.</div>
       <section class="rtk-hero" aria-labelledby="rtk-hero-title">
         <div class="rtk-hero-copy">
           <h1 id="rtk-hero-title">Authentic Thai takeaway in Morley</h1>
@@ -3335,30 +3264,6 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
       </aside>
     </main>
 	
-	<section id="location-card">
-  <div class="location-inner">
-    <div class="location-text">
-      <h3>Find Us</h3>
-      <p class="muted">
-        30 Topcliffe Mews<br>
-        Morley<br>
-        West Yorkshire<br>
-        LS27 8UL
-      </p>
-      <p class="muted">
-        We deliver within a 3 mile radius (zoom out to view).
-      </p>
-	  <p class="muted">
-        Tel: 0113 4699564
-      </p>
-    </div>
-
-    <div class="location-map-wrapper">
-      <div id="delivery-map" style="visibility:hidden; position:absolute; pointer-events:none;" aria-hidden="true"></div>
-      <p id="delivery-map-fallback" class="muted" role="status">Interactive map unavailable. Please use the address shown or call us for delivery enquiries.</p>
-    </div>
-  </div>
-</section>
 
 
 <section id="payments" class="payment-section">
@@ -3399,8 +3304,9 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
       </div>
 
       <!-- Opening Hours -->
+      <p class="muted" style="font-size:0.85rem;line-height:1.5;margin:8px auto 12px;max-width:32rem">Business correspondence address<br>30 Topcliffe Mews, Morley, West Yorkshire, LS27 8UL<br>No customer visits or collections</p>
       <h4>Opening Hours</h4>
-      <p class="muted">Opening Hours: 🕒 Wed–Sat: 17:00 – 21:30 (last order @ 21:00)</p>
+      <p class="muted">🕒 Wed–Sat: 17:00 – 21:00</p>
 
       <!-- New Social Media Section -->
       <h4>Social Media</h4>
@@ -3901,17 +3807,6 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 
 		
 		
-		<link
-  rel="stylesheet"
-  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-  crossorigin=""
->
-<script
-  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-  crossorigin=""
-></script>
 
 <!--<button class="xmas-snow-toggle" type="button" aria-pressed="true">
   ❄️ Snow: On
@@ -4569,7 +4464,6 @@ if (lightboxEl) {
 }
 </script>
 
-<script src="/customer-find-us-map.js?v=carto-20261204" defer></script>
 
 
 <script>
