@@ -27,6 +27,7 @@ jobs:
       - name: Run checkout, customisation, delivery and menu regression tests
         run: |
           node --test \
+            tests/ask-chef-rung.test.cjs \
             tests/checkout-reset.test.cjs \
             tests/checkout-events.test.cjs \
             tests/checkout-geocoder.test.cjs \
