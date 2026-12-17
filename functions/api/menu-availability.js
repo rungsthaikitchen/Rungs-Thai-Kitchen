@@ -1,7 +1,9 @@
 export async function onRequestGet({env, request}) {
-  const host = new URL(request.url).hostname;
+  const url = new URL(request.url);
+  const host = url.hostname;
   const production = ['rungsthaikitchen.co.uk','www.rungsthaikitchen.co.uk'].includes(host);
-  const rehearsal = host === 'feature-ask-chef-rung-phase1-20261211.rungsthaikitchen.pages.dev';
+  const rehearsal = host.endsWith('.rungsthaikitchen.pages.dev') &&
+    url.searchParams.get('ask-chef-stock') === 'rehearsal';
   const backend = (rehearsal && env.RTK_ASK_CHEF_STOCK_REHEARSAL_URL) || env.RTK_ORDER_BACKEND_URL;
   if (!production && !backend)
     return Response.json({error:'Preview backend not configured'}, {status:503});

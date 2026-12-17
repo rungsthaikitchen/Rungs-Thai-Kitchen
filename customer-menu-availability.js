@@ -1,6 +1,9 @@
 (function(root){
 'use strict';
-function create({fetch,document}) {
+function create({fetch,document,location}) {
+  const rehearsal = location?.hostname.endsWith('.rungsthaikitchen.pages.dev') &&
+    new URLSearchParams(location.search).get('ask-chef-stock') === 'rehearsal';
+  const endpoint = rehearsal ? '/api/menu-availability?ask-chef-stock=rehearsal' : '/api/menu-availability';
   let unavailable = new Set();
   let known = false;
   let pending = null;
@@ -33,7 +36,7 @@ function create({fetch,document}) {
   function refresh() {
     if (pending) return pending;
     pending = (async () => {
-      const response = await fetch('/api/menu-availability', {
+      const response = await fetch(endpoint, {
         cache:'no-store', signal:AbortSignal.timeout(8000)
       });
       const data = await response.json();
@@ -61,5 +64,5 @@ function create({fetch,document}) {
 }
 
 if (typeof module === 'object' && module.exports) module.exports = {create};
-if (root) root.RTKMenuAvailability = create({fetch:root.fetch.bind(root), document:root.document});
+if (root) root.RTKMenuAvailability = create({fetch:root.fetch.bind(root), document:root.document, location:root.location});
 })(typeof window !== 'undefined' ? window : null);
