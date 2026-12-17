@@ -1,11 +1,13 @@
 export async function onRequestGet({env, request}) {
   const host = new URL(request.url).hostname;
   const production = ['rungsthaikitchen.co.uk','www.rungsthaikitchen.co.uk'].includes(host);
-  if (!production && !env.RTK_ORDER_BACKEND_URL)
+  const rehearsal = host === 'feature-ask-chef-rung-phase1-20261211.rungsthaikitchen.pages.dev';
+  const backend = (rehearsal && env.RTK_ASK_CHEF_STOCK_REHEARSAL_URL) || env.RTK_ORDER_BACKEND_URL;
+  if (!production && !backend)
     return Response.json({error:'Preview backend not configured'}, {status:503});
   try {
     const response = await fetch(new URL('/menu-availability',
-      env.RTK_ORDER_BACKEND_URL || 'https://order-backend-production.up.railway.app'), {
+      backend || 'https://order-backend-production.up.railway.app'), {
       redirect:'manual', signal:AbortSignal.timeout(15000)
     });
     // Cloudflare Workers requires manual redirects. Never forward an upstream redirect.
