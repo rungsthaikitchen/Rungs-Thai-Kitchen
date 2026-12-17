@@ -15,7 +15,16 @@ function install({document,window,engine,catalogue,availability}){
  ['taste','Which flavours appeal to you?',[['any','Surprise me'],['creamy','Rich and creamy'],['aromatic','Fragrant and aromatic'],['sweet','Sweet'],['tangy','Tangy'],['savoury','Savoury'],['crispy','Crispy'],['fresh','Fresh and vibrant']]],
  ['budget','Maximum price per dish',[['any','No limit'],['7','£7'],['9','£9'],['10','£10'],['12','£12']]]
  ];
- for(const [id,label,options] of fields){const l=create('label',label);l.htmlFor='ask-chef-'+id;const sel=create('select');sel.id=l.htmlFor;sel.name=id;for(const [v,t] of options){const opt=create('option',t);opt.value=v;sel.append(opt)}form.append(l,sel);if(id==='spice')form.append(create('p','Matches stated default heat, not a guarantee of how spicy it will taste.','rtk-ask-note'));}
+ for(const [id,label,options] of fields){const l=create('label',label);l.htmlFor='ask-chef-'+id;const sel=create('select');sel.id=l.htmlFor;sel.name=id;for(const [v,t] of options){const opt=create('option',t);opt.value=v;sel.append(opt)}form.append(l,sel);if (id === 'spice') {
+  const note = create('p', undefined, 'rtk-ask-empty');
+  note.id = 'ask-chef-spice-help';
+  note.append(
+   create('strong', 'Most dishes can be made milder or hotter.'),
+   ' This filter uses the dish’s usual spice level. Choose Customise to see the options for that dish.'
+  );
+  sel.setAttribute('aria-describedby', note.id);
+  form.append(note);
+ }}
  const allergyLabel=create('label',undefined,'rtk-ask-check');const allergy=create('input');allergy.type='checkbox';allergy.name='allergy';allergyLabel.append(allergy,document.createTextNode('I have a food allergy or intolerance'));form.append(allergyLabel);
  const find=create('button','Find my Thai favourites','rtk-ask-primary');find.type='submit';const reset=create('button','Reset preferences','rtk-ask-secondary');reset.type='reset';form.append(find,reset);
  let generation=0,opener=null;
