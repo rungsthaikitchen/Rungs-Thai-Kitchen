@@ -51,6 +51,9 @@ function isFullyBooked(d) {
 }
 
 function isAllowed(dt){
+  // BEGIN festive-service-date-rules
+  if (root?.RTKServiceDateRules && !root.RTKServiceDateRules.slotAllowed(dt)) return false;
+  // END festive-service-date-rules
   if (!withinOpenHours(dt) || isClosedDate(dt) || isFullyBooked(dt)) return false;
   if(context.checkoutAvailability.hints)return context.checkoutAvailability.hints.get(dt.toISOString())===true;
   return context.canBasketFitInSlot(dt);

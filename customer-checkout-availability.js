@@ -77,6 +77,10 @@ function basketReviewClosureMessage(dateString, timeString = '') {
   return 'We’re closed on this date. Please choose another date. Your basket is saved.';
 }
 function basketReviewDateMessage(dateString, now = new Date()) {
+  // BEGIN festive-service-date-rules
+  const serviceDateMessage = window.RTKServiceDateRules?.dateMessage(dateString, now);
+  if (serviceDateMessage) return serviceDateMessage;
+  // END festive-service-date-rules
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
     timeZone:'Europe/London', year:'numeric', month:'2-digit', day:'2-digit',
     hour:'2-digit', minute:'2-digit', hourCycle:'h23'
@@ -174,6 +178,14 @@ async function populatePreferredTimeSelect(dateString) {
     return;
   }
 
+  // BEGIN festive-service-date-rules
+  if (window.RTKServiceDateRules) {
+    clearPreferredTimeSelect('Checking available times…');
+    preferredTimeSelect.disabled = true;
+    await window.RTKServiceDateRules.refresh(dateString);
+    if (!current()) return;
+  }
+  // END festive-service-date-rules
   if (stopExpiredBasketReview(dateString)) return;
   const hintOrderType=document.querySelector('input[name="order-type"]:checked')?.value||'delivery';
   if(hintOrderType==='delivery'&&!(document.getElementById('cust-address')?.value||'').trim()){
@@ -207,6 +219,13 @@ async function populatePreferredTimeSelect(dateString) {
   const end =
     new Date(`${dateString}T${context.OPEN_WINDOW.end}:00`);
 
+  // BEGIN festive-service-date-rules
+  const dateClose = window.RTKServiceDateRules?.closingTime(dateString);
+  if (dateClose) {
+    const [hour, minute] = dateClose.split(':').map(Number);
+    end.setHours(hour, minute, 0, 0);
+  }
+  // END festive-service-date-rules
     // Overrun fulfilment may extend beyond normal closing time,
 // but should only be offered when the basket cannot fit
 // anywhere in the remaining normal service window.
@@ -289,6 +308,9 @@ try {
   }
   return;
 }
+// BEGIN festive-service-date-rules
+if (stopExpiredBasketReview(dateString)) return;
+// END festive-service-date-rules
 let availableCount = 0;
   const isDelivery = (0, context.getSelectedOrderType)() === 'delivery';
 

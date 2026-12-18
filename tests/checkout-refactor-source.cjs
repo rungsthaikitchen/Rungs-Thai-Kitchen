@@ -22,7 +22,7 @@ function reconstruct(root=path.join(__dirname,'..')){
  for(const name of ['availability','submission']){
   const module=name==='submission'
    ?require('./historical-checkout-source.cjs')(root,'customer-checkout-submission.js')
-   :fs.readFileSync(path.join(root,'customer-checkout-availability.js'),'utf8');
+   :fs.readFileSync(path.join(root,'customer-checkout-availability.js'),'utf8').replace(/^.*?\/\/ BEGIN festive-service-date-rules\n[\s\S]*?^.*?\/\/ END festive-service-date-rules\n/gm,'');
   const start='// BEGIN extracted '+name+'\n',end='// END extracted '+name+'\n';
   let body=module.slice(module.indexOf(start)+start.length,module.indexOf(end));
   if(name==='submission')body=body.slice(0,-1); // module separator, not original body

@@ -2935,6 +2935,8 @@ body.overlay-open {
 #menu-list .menu-item-unavailable .menu-card-thumb-wrap { filter:grayscale(1); opacity:.65; }
 #menu-list .menu-item-unavailable button:disabled { background:#e5e7eb; color:#374151; border-color:#9ca3af; cursor:not-allowed; opacity:1; }
 </style>
+<link rel="stylesheet" href="/festive-theme.css?v=20261218">
+<script src="/festive-theme.js?v=20261218" defer></script>
 </head>
 		<body>
 				  <!-- Kitchen notice overlay -->
@@ -3055,6 +3057,12 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
       <div id="delivery-only-notice" role="note" style="margin:0 0 12px;padding:10px 16px;background:#f8e8d4;color:#593e2e;border:1px solid #d7b58c;border-radius:10px;text-align:center;line-height:1.5;font-size:1rem">🚗 <strong>We are now delivery-only.</strong> Delivery within a 3-mile radius.</div>
       <section class="rtk-hero" aria-labelledby="rtk-hero-title">
         <div class="rtk-hero-copy">
+          <div id="festive-notice" hidden>
+            <strong>🎄 Christmas &amp; New Year</strong>
+            Pre-order early for Christmas Eve and New Year's Eve.
+            <a id="festive-hours-link" href="/christmas-hours.html" aria-haspopup="dialog">Festive opening hours</a>
+            <button id="festive-snow-toggle" type="button" aria-pressed="true" hidden>❄ Snow: On</button>
+          </div>
           <h1 id="rtk-hero-title">Authentic Thai takeaway in Morley</h1>
           <p>Freshly cooked to order by Chef Rung, with bold Thai flavours and proper home-kitchen heart.</p>
           <button id="hero-order-now" class="btn btn-accent" type="button">View Menu &amp; Place Order</button>
@@ -3813,6 +3821,14 @@ Rung's Thai Kitchen will be taking a short summer break and will be closed from 
 </button>
 <canvas id="xmasSnow" class="xmas-snow" aria-hidden="true"></canvas>-->
 
+<canvas id="festive-snow" aria-hidden="true" hidden></canvas>
+<dialog id="festive-hours-dialog" aria-labelledby="festive-hours-title">
+  <header>
+    <h2 id="festive-hours-title">Festive opening hours</h2>
+    <button type="button" id="festive-hours-close" autofocus>Close</button>
+  </header>
+  <iframe src="/christmas-hours.html" title="Christmas and New Year opening hours" loading="lazy"></iframe>
+</dialog>
 <div class="modal-overlay" id="hoursModalOverlay" aria-hidden="true"></div>
 
 <div class="modal" id="hoursModal" role="dialog" aria-modal="true" aria-labelledby="hoursModalTitle" aria-hidden="true">
@@ -4065,9 +4081,10 @@ function updateHeaderVar() {
 
 
 
-<script src="/customer-checkout-availability.js?v=checkout-controllers-20261119"></script>
+<script src="/customer-service-date-rules.js?v=20261218"></script>
+<script src="/customer-checkout-availability.js?v=festive-date-rules-20261218"></script>
 <script src="/customer-checkout-dialog.js?v=checkout-accessibility-20261130"></script>
-<script src="/customer-checkout-submission.js?v=menu-availability-20261210"></script>
+<script src="/customer-checkout-submission.js?v=festive-date-rules-20261218"></script>
 <script src="/customer-checkout-pricing.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-service.js?v=checkout-service-20261124"></script>
 <script src="/customer-checkout-display.js?v=delivery-address-20261204"></script>
@@ -4075,7 +4092,7 @@ function updateHeaderVar() {
 <script src="/customer-checkout-confirmation.js?v=checkout-confirmation-20261123"></script>
 <script src="/customer-legacy-kitchen-allocator.js?v=legacy-kitchen-allocator-20261125"></script>
 <script src="/customer-legacy-kitchen-schedule.js?v=capacity-probes-20261127"></script>
-<script src="/customer-checkout-time-eligibility.js?v=time-eligibility-20261125"></script>
+<script src="/customer-checkout-time-eligibility.js?v=festive-date-rules-20261218"></script>
 <script src="/customer-checkout-events.js?v=delivery-address-20261204"></script>
 <script src="/customer-checkout-loyalty-phone.js?v=loyalty-phone-20261126"></script>
 <script src="/customer-checkout.js?v=compatibility-cleanup-20261127"></script>

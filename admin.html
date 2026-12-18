@@ -758,6 +758,23 @@ tbody#tbody tr.row-attention:hover > td {
   <p role="status">Open to check current availability.</p>
   <div data-menu-list></div>
 </details>
+<details id="preorder-cutoff-control" class="service-control">
+  <summary class="service-control__header"><div><h2>Pre-order cut-off</h2><div class="muted small">Set a deadline for new orders on a specific service date.</div></div></summary>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+    <label class="service-field">Service date <input type="date" name="service-date"></label>
+    <label class="service-field">Deadline date <input type="date" name="deadline-date"></label>
+    <label class="service-field">Deadline time (UK) <input type="time" name="deadline-time" step="60"></label>
+    <label class="service-field">Customer message (optional) <input type="text" name="deadline-message" maxlength="300"></label>
+  </div>
+  <div class="service-control__actions" style="margin-top:10px">
+    <button type="button" class="btn" data-save-cutoff disabled>Save deadline</button>
+    <button type="button" class="btn" data-clear-cutoff disabled>Remove deadline</button>
+    <button type="button" class="btn" data-refresh-cutoff>Refresh rules</button>
+  </div>
+  <p role="status" class="muted small">Open to load date rules.</p>
+  <div data-cutoff-list></div>
+  <p class="muted small">Removing a deadline does not override closed hours, fully booked periods or kitchen/delivery capacity.</p>
+</details>
 <details id="service-control" class="service-control">
   <summary class="service-control__header">
     <div>
@@ -4841,5 +4858,6 @@ if (btn.classList.contains("btn-suggest")) {
 
 </script>
 
+<script src="/preorder-cutoff-admin.js?v=20261218" defer></script>
 </body>
 </html>
