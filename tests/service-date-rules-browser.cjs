@@ -35,10 +35,23 @@ const panel=admin.match(/<details id="preorder-cutoff-control"[\s\S]*?<\/details
   assert.equal(await page.locator('#festive-hours-dialog').isVisible(),false);
   assert.equal(await page.locator('#festive-hours-link').evaluate(el=>el===document.activeElement),true);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.waitForFunction(()=>document.getElementById('festive-snow-toggle').hidden);
-  assert.equal(await page.locator('#festive-snow').isVisible(),false);
-  await page.setContent('<!doctype html>'+panel+'<script>'+read('preorder-cutoff-admin.js')+'</script>');
-  await page.evaluate(()=>{
+  // CSS is also a reduced-motion fallback. Assert the actual rendered state,
+  // not the implementation detail of whether a MediaQueryList event fired.
+  await page.locator('#festive-snow-toggle').waitFor({state:'hidden'});
+  await page.locator('#festive-snow').waitFor({state:'hidden'});
+  const reduced=await browser.newPage({viewport:{width:360,height:800},timezoneId:'Europe/London',reducedMotion:'reduce'});
+  reduced.on('pageerror',e=>errors.push(e.message));
+  await reduced.clock.setFixedTime(new Date('2026-12-18T10:00:00Z'));
+  await reduced.setContent(html);
+  await reduced.locator('#festive-notice').waitFor({state:'visible'});
+  assert.equal(await reduced.locator('#festive-snow-toggle').evaluate(el=>el.hidden),true);
+  assert.equal(await reduced.locator('#festive-snow').isVisible(),false);
+  await reduced.close();
+  const adminPage=await browser.newPage({timezoneId:'Europe/London'});
+  adminPage.on('pageerror',e=>errors.push(e.message));
+  await adminPage.clock.setFixedTime(new Date('2026-12-18T10:00:00Z'));
+  await adminPage.setContent('<!doctype html>'+panel+'<script>'+read('preorder-cutoff-admin.js')+'</script>');
+  await adminPage.evaluate(()=>{
    let data=[{service_date:'2026-12-24',closed:false,closing_time:'20:00:00',cutoff_at:'2026-12-24T15:00:00Z',customer_message:null}];
    window.fetch=async (_url,opts)=>{
     const body=JSON.parse(opts.body);
@@ -48,15 +61,15 @@ const panel=admin.match(/<details id="preorder-cutoff-control"[\s\S]*?<\/details
    };
    window.confirm=()=>true;
   });
-  await page.locator('#preorder-cutoff-control summary').click();
-  await page.getByRole('button',{name:/2026-12-24 — Cut-off/}).click();
-  assert.equal(await page.locator('[name=deadline-time]').inputValue(),'15:00');
-  await page.locator('[data-clear-cutoff]').click();
-  await page.getByRole('button',{name:/2026-12-24 — No cut-off/}).waitFor();
-  assert.equal(await page.locator('[data-clear-cutoff]').isDisabled(),true);
-  await page.locator('[name=deadline-time]').fill('16:00');
-  await page.locator('[data-save-cutoff]').click();
-  await page.getByRole('button',{name:/2026-12-24 — Cut-off 2026-12-24 16:00/}).waitFor();
+  await adminPage.locator('#preorder-cutoff-control summary').click();
+  await adminPage.getByRole('button',{name:/2026-12-24 — Cut-off/}).click();
+  assert.equal(await adminPage.locator('[name=deadline-time]').inputValue(),'15:00');
+  await adminPage.locator('[data-clear-cutoff]').click();
+  await adminPage.getByRole('button',{name:/2026-12-24 — No cut-off/}).waitFor();
+  assert.equal(await adminPage.locator('[data-clear-cutoff]').isDisabled(),true);
+  await adminPage.locator('[name=deadline-time]').fill('16:00');
+  await adminPage.locator('[data-save-cutoff]').click();
+  await adminPage.getByRole('button',{name:/2026-12-24 — Cut-off 2026-12-24 16:00/}).waitFor();
   assert.deepEqual(errors,[]);
   console.log('Festive notice, snow, reduced motion, dialog, and Admin override browser checks passed');
  }finally{await browser.close();}
