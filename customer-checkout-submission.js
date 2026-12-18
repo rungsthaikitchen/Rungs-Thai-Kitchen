@@ -37,6 +37,20 @@ async (e) => {
     return;
   }
 
+  // Date rules are refreshed again on submit, even if checkout was left open.
+  if (window.RTKServiceDateRules) {
+    await window.RTKServiceDateRules.refresh(submitDateValue);
+    const dateMessage = window.RTKServiceDateRules.dateMessage(submitDateValue);
+    if (dateMessage || !window.RTKServiceDateRules.slotAllowed(new Date(submitPreferredTimeValue))) {
+      context.checkoutMsg.style.color = '#b02a2a';
+      context.checkoutMsg.textContent = dateMessage || 'Please choose an earlier available delivery time.';
+      context.preferredTimeHidden.value = '';
+      context.preferredTimeSelect.value = '';
+      await (0, context.populatePreferredTimeSelect)(submitDateValue);
+      return;
+    }
+  }
+
   await (0, context.loadServiceState)();
 
   if (context.SERVICE_STATE.mode === 'paused') {
@@ -639,6 +653,12 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
               guarded ? {...orderArgs, items_data: rows} : orderArgs
             );
             if (orderUpsertErr) {
+              if (/RTK_PREORDER_CUTOFF|RTK_SERVICE_DATE_CLOSED/.test(orderUpsertErr.message || '')) {
+                context.checkoutMsg.style.color = '#b02a2a';
+                context.checkoutMsg.textContent = 'Ordering has closed for this date or time. Please choose another available delivery time. Your basket is saved.';
+                await (0, context.populatePreferredTimeSelect)(submitDateValue);
+                return;
+              }
               if (orderUpsertErr.message?.includes('MENU_ITEM_UNAVAILABLE')) {
                 context.checkoutMsg.style.color = '#b02a2a';
                 context.checkoutMsg.textContent = 'A dish has just become unavailable. Please review your basket and try again.';
