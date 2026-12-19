@@ -141,7 +141,7 @@
     const kitchenState=board.querySelector('[data-kitchen-state]');
     let orders = [], todayOnly = true, active = false, loadedAt = null, error = false, loading = false;
     let kitchenMode=false, progress=new Map(), kitchenHealthy=false, kitchenError='', busy=false;
-    let loadingKitchen=false, generation=0, drag=null, drawDeferred=false, tapPointer=null;
+    let loadingKitchen=false, generation=0, drag=null, drawDeferred=false, tapPointer=null, settlingDrag=false;
     const visibleOrders=()=>orders.map(o=>({...o,kitchenProgress:progress.get(String(o.id))}));
     const currentIds=()=>orders.filter(o=>{
       const i=classify(o,now());
@@ -152,7 +152,7 @@
       return p && matchingProgress({...o,kitchenProgress:p},i.status,i.time)===p;
     }
     function canMove(item) {
-      return !!(kitchen && kitchenHealthy && !busy && !error && !loading && !item.earlier && !item.future &&
+      return !!(active && kitchen && kitchenHealthy && !settlingDrag && !busy && !error && !loading && !item.earlier && !item.future &&
         ['ready','delivery'].includes(item.lane) && item.progress && Array.isArray(item.progress.items) &&
         item.progress.items.length && progressMatchesOrder(item.order,item.progress));
     }
@@ -229,12 +229,17 @@
     function endDrag(event,cancel=false) {
       if(!drag||event.pointerId!==drag.pointer)return;
       if(!cancel&&drag.moved)dragMove(event);
-      const d=drag;drag=null;
+      const d=drag;drag=null;settlingDrag=true;
       d.ghost?.remove();d.handle.closest('[data-kanban-order]')?.classList.remove('kanban-dragging');
       laneHost.querySelectorAll('.kanban-drop-target').forEach(el=>el.classList.remove('kanban-drop-target'));
       try{if(d.handle.hasPointerCapture(d.pointer))d.handle.releasePointerCapture(d.pointer);}catch(_){}
-      if(!cancel&&d.moved&&d.target)void moveOrder(d.id,d.target,d.token,d.revision);
-      if(drawDeferred){drawDeferred=false;draw();}
+      // Let the native touchend/click sequence finish before replacing the drag source.
+      // Detaching the pressed node inside pointerup can suppress subsequent touch clicks.
+      globalThis.setTimeout(()=>{
+        settlingDrag=false;
+        if(!cancel&&d.moved&&d.target)void moveOrder(d.id,d.target,d.token,d.revision);
+        if(drawDeferred){drawDeferred=false;draw();}
+      },50);
     }
     const node = (tag, text, cls) => {
       const el = document.createElement(tag);
@@ -321,7 +326,7 @@
     }
     function draw() {
       if (!active) return;
-      if(drag||tapPointer!==null){drawDeferred=true;return;}
+      if(drag||settlingDrag||tapPointer!==null){drawDeferred=true;return;}
       const at = now();
       const focused = document.activeElement?.dataset?.kanbanManage;
       const focusedCook=document.activeElement?.dataset?.kitchenMove;
