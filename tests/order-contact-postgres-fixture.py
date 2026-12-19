@@ -14,6 +14,7 @@ db.autocommit=True
 c=db.cursor()
 c.execute('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE TABLE public.orders (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), discount_amount numeric, subtotal numeric, loyalty_settled boolean, loyalty_discount numeric, loyalty_points_redeem_pending integer, loyalty_points_earned_pending integer, loyalty_reward_applied boolean, loyalty_expected_balance integer, delivery_straight_line_miles numeric, delivery_route_miles numeric, customer_id uuid, delivery_fee numeric, preferred_time timestamp with time zone, asap_requested boolean, discount numeric, total numeric, notes text, order_type text, delivery_distance_source text, order_ref text, discount_code text, payment_preference text, communication_preference text, discount_label text, idempotency_key text); GRANT SELECT, INSERT ON orders TO anon; ALTER TABLE orders ENABLE ROW LEVEL SECURITY; CREATE POLICY website_select ON orders FOR SELECT TO anon USING(true); CREATE POLICY website_insert ON orders FOR INSERT TO anon WITH CHECK(true);')
 c.execute((Path(__file__).resolve().parents[1] / 'sql/legacy-order-contact.sql').read_text())
+c.execute((Path(__file__).resolve().parents[1] / 'sql/checkout-preferred-time-guard.sql').read_text())
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
