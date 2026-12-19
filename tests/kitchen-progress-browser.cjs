@@ -12,6 +12,11 @@ const record={id:'synthetic',order_ref:'RTK-SYNTHETIC',status:'customer_accepted
 const snapshot={order_id:record.id,status:record.status,agreed_time:record.proposed_time,token:'a'.repeat(32),revision:0,cooked_at:null,
  items:[{name:'Curry <img src=x>',qty:2,modifiers:[{name:'Chicken'}],spice:1,item_note:'No onion'}],notes:'Synthetic notes'};
 let state={...snapshot},writes=0,failNext=false;
+async function waitForWrites(expected){
+ const deadline=Date.now()+5000;
+ while(writes<expected && Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,25));
+ assert.equal(writes,expected,'Expected the asynchronous gateway write to arrive');
+}
 function gateway(p){
  if(p.action==='list')return{success:true,orders:p.orderIds.includes(state.order_id)?[state]:[]};
  writes++;
@@ -79,7 +84,9 @@ async function drag(page,target,touch,ctx){
   await b.locator('[data-lane=ready] [data-kanban-order=synthetic]').waitFor();
   assert.equal(writes,2);
   // A failed write never moves the card optimistically.
+  // A tap may finish before the exposed asynchronous gateway function runs.
   failNext=true;await b.getByRole('button',{name:'Mark as cooked RTK-SYNTHETIC'}).tap();
+  await waitForWrites(3);
   await b.getByRole('button',{name:'Mark as cooked RTK-SYNTHETIC'}).waitFor();
   assert.equal(await b.locator('[data-lane=delivery] [data-kanban-order=synthetic]').count(),0);
   assert.equal(writes,3);
