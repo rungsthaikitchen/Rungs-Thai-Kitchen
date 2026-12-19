@@ -141,7 +141,7 @@
     const kitchenState=board.querySelector('[data-kitchen-state]');
     let orders = [], todayOnly = true, active = false, loadedAt = null, error = false, loading = false;
     let kitchenMode=false, progress=new Map(), kitchenHealthy=false, kitchenError='', busy=false;
-    let loadingKitchen=false, generation=0, drag=null, drawDeferred=false;
+    let loadingKitchen=false, generation=0, drag=null, drawDeferred=false, tapPointer=null;
     const visibleOrders=()=>orders.map(o=>({...o,kitchenProgress:progress.get(String(o.id))}));
     const currentIds=()=>orders.filter(o=>{
       const i=classify(o,now());
@@ -284,8 +284,16 @@
         const actions=node('div',undefined,'kanban-kitchen-actions');
         const move=node('button',target==='delivery'?(p.review_required?'Confirm cooked after change':'Mark as cooked'):'Undo cooked','btn-small kanban-cook');
         move.type='button';move.dataset.kitchenMove=String(o.id);
+        move.addEventListener('pointerdown',e=>{
+          if(e.button===0)tapPointer=e.pointerId;
+          // A refresh must not remove the button before the touch click is delivered.
+        });
         move.setAttribute('aria-label',move.textContent+' '+(o.order_ref||o.id));
-        move.addEventListener('click',()=>void moveOrder(o.id,target,p.token,p.revision));
+        move.addEventListener('click',()=>{
+          tapPointer=null;drawDeferred=false;
+          void moveOrder(o.id,target,p.token,p.revision);
+          draw();
+        });
         actions.append(move);
         if(!p.review_required){
           const handle=node('button','⋮⋮','kanban-drag-handle');
@@ -313,7 +321,7 @@
     }
     function draw() {
       if (!active) return;
-      if(drag){drawDeferred=true;return;}
+      if(drag||tapPointer!==null){drawDeferred=true;return;}
       const at = now();
       const focused = document.activeElement?.dataset?.kanbanManage;
       const focusedCook=document.activeElement?.dataset?.kitchenMove;
@@ -354,7 +362,7 @@
       if(focusedCook)Array.from(board.querySelectorAll('[data-kitchen-move]')).find(el=>el.dataset.kitchenMove===focusedCook)?.focus({preventScroll:true});
     }
     function showList() {
-      active = false;setKitchenMode(false);generation++;kitchenHealthy=false;
+      active = false;tapPointer=null;drawDeferred=false;setKitchenMode(false);generation++;kitchenHealthy=false;
       board.hidden = true;
       table.hidden = false;
       if (empty) empty.hidden = false;
@@ -370,6 +378,14 @@
       toggle.setAttribute('aria-pressed','true');
       draw();void pollKitchen();
     }
+    document.addEventListener('pointerup',e=>{
+      if(tapPointer!==e.pointerId)return;
+      globalThis.setTimeout(()=>{if(tapPointer===e.pointerId){tapPointer=null;if(drawDeferred){drawDeferred=false;draw();}}},450);
+    },true);
+    document.addEventListener('pointercancel',e=>{
+      if(tapPointer!==e.pointerId)return;
+      tapPointer=null;if(drawDeferred){drawDeferred=false;draw();}
+    },true);
     kitchenToggle?.addEventListener('click',()=>setKitchenMode(!kitchenMode));
     toggle.hidden = false;
     toggle.addEventListener('click',()=>active ? showList() : showBoard());

@@ -86,6 +86,7 @@ async function drag(page,target,touch,ctx){
   // A failed write never moves the card optimistically.
   // A tap may finish before the exposed asynchronous gateway function runs.
   failNext=true;await b.getByRole('button',{name:'Mark as cooked RTK-SYNTHETIC'}).tap();
+  await b.clock.runFor(500);
   await waitForWrites(3);
   await b.getByRole('button',{name:'Mark as cooked RTK-SYNTHETIC'}).waitFor();
   assert.equal(await b.locator('[data-lane=delivery] [data-kanban-order=synthetic]').count(),0);

@@ -40,7 +40,7 @@
 .kanban-dishes { padding-left:18px; margin:7px 0; font-size:13px; line-height:1.4; }
 .kanban-dish-detail { color:#505963; font-size:12px; margin:3px 0; }
 .kanban-kitchen-actions { display:flex; gap:6px; align-items:stretch; margin:8px 0 2px; }
-.kanban-kitchen-actions .kanban-cook { flex:1; min-height:44px; background:#e3f2e7; color:#17482a; font-size:13px; }
+.kanban-kitchen-actions .kanban-cook { flex:1; min-height:44px; background:#e3f2e7; color:#17482a; font-size:13px; touch-action:manipulation; }
 .kanban-drag-handle { min-width:44px; min-height:44px; font-size:22px; border:1px solid #a7b3b0; border-radius:6px; background:#fff; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
 .kanban-drag-handle:active { cursor:grabbing; }
 .kanban-dragging { opacity:.55; }
