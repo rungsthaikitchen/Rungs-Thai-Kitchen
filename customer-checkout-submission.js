@@ -28,7 +28,9 @@ async (e) => {
     return;
   }
 
-  if (!submitTimeSelectValue || !submitPreferredTimeValue) {
+  if (!submitTimeSelectValue || !submitPreferredTimeValue ||
+      submitPreferredTimeValue !== submitDateValue + 'T' + submitTimeSelectValue ||
+      !Number.isFinite(new Date(submitPreferredTimeValue).getTime())) {
     context.checkoutMsg.style.color = '#b02a2a';
     context.checkoutMsg.textContent =
       'Please select an available time for your order.';
@@ -36,6 +38,21 @@ async (e) => {
     document.getElementById('cust-preferred-time-select')?.focus();
     return;
   }
+
+  // A checkout's selected slot is immutable for this attempt. Availability
+  // refreshes and other UI events may clear the hidden field during an await.
+  const selectedSlotISO = new Date(submitPreferredTimeValue).toISOString();
+  const selectionStillCurrent = () => {
+    const read = id => document.getElementById(id)?.value?.trim() || '';
+    if (read('cust-preferred-date') === submitDateValue &&
+        read('cust-preferred-time-select') === submitTimeSelectValue &&
+        read('cust-preferred-time') === submitPreferredTimeValue) return true;
+    context.checkoutMsg.style.color = '#b02a2a';
+    context.checkoutMsg.textContent =
+      'Your selected delivery time changed or is no longer selected. Please choose an available time and try again. Your basket is saved.';
+    document.getElementById('cust-preferred-time-select')?.focus();
+    return false;
+  };
 
   // Date rules are refreshed again on submit, even if checkout was left open.
   if (window.RTKServiceDateRules) {
@@ -64,16 +81,14 @@ async (e) => {
     return;
   }
 
-  const submitPreferredTimeEl =
-  document.getElementById('cust-preferred-time');
+  if (!selectionStillCurrent()) return;
 
-if (submitPreferredTimeEl?.value) {
-
-  const selectedTime =
-    new Date(submitPreferredTimeEl.value);
+  {
+    const selectedTime = new Date(selectedSlotISO);
 
   // Get the very latest kitchen commitments
   await (0, context.refreshKitchenSlotMap)(selectedTime);
+  if (!selectionStillCurrent()) return;
 
   // A time after normal closing may only be accepted as a
 // same-day overrun while today's normal ordering window is still open.
@@ -150,7 +165,7 @@ if (!selectedTimeIsAllowed) {
 }
 
   // Final safety check against closures / fully-booked windows
-  if (!(0, context.validatePreferredTime)()) {
+  if (!selectionStillCurrent() || !(0, context.validatePreferredTime)()) {
     return;
   }
 
@@ -189,17 +204,13 @@ if (!selectedTimeIsAllowed) {
     const asapRequested  = !!(asapCheckbox && asapCheckbox.checked);
 
     // Preferred time input
-    const preferredInput   = document.getElementById('cust-preferred-time');
-    const preferredTimeRaw = preferredInput ? preferredInput.value : "";
+    const preferredTimeRaw = submitPreferredTimeValue;
     if (orderType === 'delivery' && window.isLateDeliverySlot(preferredTimeRaw.slice(0, 10), preferredTimeRaw.slice(11, 16))) {
       (0, context.showPreferredTimeMessage)('Please choose an earlier delivery time.');
       return;
     }
-    const selectedLocal    = preferredTimeRaw ? new Date(preferredTimeRaw) : null;
-
-    // Only store a preferred_time in DB if NOT ASAP
-    const preferredTimeISO =
-      (!asapRequested && selectedLocal) ? selectedLocal.toISOString() : null;
+    // Both checkout writers receive the same validated timestamp, never a later DOM read.
+    const preferredTimeISO = selectedSlotISO;
 
     // Communication preference (sms / email)
     const commPrefInput = document.querySelector(
@@ -292,11 +303,7 @@ if (!hasFreeDelivery && (!routeMilesNow || routeMilesNow <= 0)) {
 			const subtotal = Math.round(itemsSnapshot.reduce((s,i)=> s + i.unitPrice * i.qty, 0) * 100) / 100;
 
 			// fulfilment time + ASAP (match checkout rules) — use UNIQUE names here
-			const preferredTimeRawTotals =
-			  (document.getElementById('cust-preferred-time')?.value ||
-			   document.getElementById('preferred-time')?.value ||
-			   document.querySelector('input[name="preferred_time"]')?.value ||
-			   '').trim();
+			const preferredTimeRawTotals = preferredTimeRaw;
 
 			const asapRequestedTotals =
 			  !!document.querySelector('input[name="asap_requested"]:checked') ||
@@ -334,6 +341,7 @@ if (!hasFreeDelivery && (!routeMilesNow || routeMilesNow <= 0)) {
     let customerId=null,orderRef=null,orderId=null,submitTotals=null;
     const previewTotals=(0, context.recomputeCheckoutTotals)();
     if(!window.RTKBookingClient)throw new Error('Ordering service is still loading. Please reload and try again.');
+    if (!selectionStillCurrent()) return;
     const booking=await window.RTKBookingClient.submit({
       preferredTime:preferredTimeISO,orderType,
       ...(window.RTKApprovedReview?{reviewApprovalToken:window.RTKApprovedReview.token,reviewHoldingAcknowledged:document.getElementById('review-holding-ack')?.checked===true}:{}),
@@ -648,11 +656,18 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
               checkout_id: checkoutId
             };
             const guarded = !!window.RTKMenuAvailability;
+            if (!selectionStillCurrent()) return;
             const {data: savedOrderId, error: orderUpsertErr} = await context.sb.rpc(
               guarded ? 'submit_available_legacy_order' : 'submit_legacy_order_with_contact',
               guarded ? {...orderArgs, items_data: rows} : orderArgs
             );
             if (orderUpsertErr) {
+              if (/RTK_PREFERRED_TIME_REQUIRED/.test(orderUpsertErr.message || '')) {
+                context.checkoutMsg.style.color = '#b02a2a';
+                context.checkoutMsg.textContent = 'Please choose an available delivery time and try again. Your basket is saved.';
+                document.getElementById('cust-preferred-time-select')?.focus();
+                return;
+              }
               if (/RTK_PREORDER_CUTOFF|RTK_SERVICE_DATE_CLOSED/.test(orderUpsertErr.message || '')) {
                 context.checkoutMsg.style.color = '#b02a2a';
                 context.checkoutMsg.textContent = 'Ordering has closed for this date or time. Please choose another available delivery time. Your basket is saved.';
