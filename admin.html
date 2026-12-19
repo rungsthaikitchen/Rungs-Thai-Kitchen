@@ -3,6 +3,8 @@
 <html lang="en">
 <head>
 <script src="/admin-api/legacy-payment-ui-config"></script>
+<link rel="stylesheet" href="/admin-order-kanban.css?v=kitchen-20261219">
+<script src="/admin-order-kanban.js?v=kitchen-20261219"></script>
 <script defer src="/customer-menu-catalogue.js?v=som-tam-20261210"></script>
 <script defer src="/menu-availability-admin.js?v=20261210"></script>
 <script defer src="/master-wok-basket-review-client.js"></script>
@@ -733,6 +735,7 @@ tbody#tbody tr.row-attention:hover > td {
       <div class="controls">
   <button id="basket-reviews-toggle" class="btn" type="button" aria-expanded="false" aria-controls="basket-reviews-panel" hidden>Basket reviews <span id="basket-reviews-count"></span></button>
   <button id="refresh" class="btn">Refresh</button>
+  <button id="orders-kanban-toggle" class="btn" type="button" aria-pressed="false" aria-controls="orders-kanban" hidden>Kanban view</button>
   <button id="export" class="btn">Export CSV</button>
   <button id="toggleDashboard" class="btn">Hide dashboard</button>
 
@@ -1055,6 +1058,21 @@ tbody#tbody tr.row-attention:hover > td {
   <main>
     <div class="wrap">
       <p id="order-contact-notice" role="status" hidden>Some order contacts are unavailable. Refresh Admin before contacting those customers.</p>
+      <section id="orders-kanban" aria-labelledby="kanban-title" hidden>
+        <div class="kanban-heading">
+          <h2 id="kanban-title">Service order board</h2>
+          <p>UK delivery times · Manage order opens existing Admin actions.</p>
+          <button type="button" class="btn" data-kitchen-toggle aria-pressed="false">Kitchen mode</button>
+        </div>
+        <p class="kanban-summary" data-kanban-summary role="status"></p>
+        <p class="kanban-state" data-kanban-state></p>
+        <p class="kanban-state" data-kitchen-state role="status"></p>
+        <div class="kanban-lanes" data-kanban-lanes></div>
+        <details class="kanban-earlier" data-kanban-earlier hidden>
+          <summary>Earlier unresolved orders</summary>
+          <div data-earlier-cards></div>
+        </details>
+      </section>
       <table class="orders-table">
         <thead>
           <tr>
@@ -2611,8 +2629,10 @@ const condimentsHtml = Object.keys(condimentTotals).length
 // ---------- Render ----------
 const tbody = document.getElementById('tbody');
 const empty = document.getElementById('empty');
+let orderKanban = null;
 
 function render(orders) {
+  orderKanban?.setTodayOnly(showTodayOnly);
   tbody.innerHTML = '';
 
   if (!orders.length) {
@@ -3003,6 +3023,8 @@ async function updateOrderStatus(orderId, newStatus) {
               /^RTK-[0-9]+$/.test(legacyPaymentTestRef || '');
 
 			async function loadAndRender() {
+              orderKanban?.markLoading();
+              try {
 			  const { data: loadedOrders, error } = await window.MasterWokAdminClient.loadOrders(() => {
                 const query = sb
 			  .from('orders')
@@ -3064,9 +3086,10 @@ async function updateOrderStatus(orderId, newStatus) {
 
 		  if (error) {
 			console.error('Error loading orders', error);
+            orderKanban?.markError();
 			return;
 		  }
-				 if (!loadedOrders) return;
+				 if (!loadedOrders) { orderKanban?.markError(); return; }
                  const contactIds = loadedOrders.filter(order => order.has_order_contact).map(order => order.id);
                  const contacts = new Map();
                  let contactsUnavailable = false;
@@ -3201,6 +3224,7 @@ for (const o of orders) {
 
 		  // 🔹 store the full list
 		  currentOrders = orders;
+          orderKanban?.setOrders(orders);
 		  
 		  renderLoyaltyDashboard(currentOrders);
 		  // renderCustomerLoyaltyPanel(currentOrders);
@@ -3208,6 +3232,10 @@ for (const o of orders) {
 		  // 🔹 render either today-only or all
 		  render(getFilteredOrders());
 			syncTodayOnlyCheckbox();
+              } catch (error) {
+                orderKanban?.markError();
+                throw error;
+              }
 
 		}
 
@@ -3217,6 +3245,29 @@ for (const o of orders) {
 	  loadAndRender().catch(() => alert('Could not refresh orders. Please try again.'));
 	});
 
+  // Optional read-only board; preserve the authoritative list and existing actions.
+  if (!showLegacyPaymentTest && window.RTKOrderKanban) {
+    orderKanban = window.RTKOrderKanban.mount({document, kitchen: window.RTKOrderKanban.createKitchenClient(window.fetch.bind(window)), onManage: orderId => {
+      const locate = () => Array.from(tbody.querySelectorAll('tr[data-order-id]'))
+        .find(row => row.dataset.orderId === String(orderId));
+      let row = locate();
+      if (!row && showTodayOnly) {
+        showTodayOnly = false;
+        localStorage.setItem('showTodayOnly','false');
+        syncTodayOnlyCheckbox();
+        render(getFilteredOrders());
+        row = locate();
+      }
+      if (!row) {
+        alert('Order not in the loaded list. Refresh Admin before proceeding.');
+        return;
+      }
+      const detailsButton = row.querySelector('[data-action="toggle"]');
+      if (row.nextElementSibling?.hidden) detailsButton?.click();
+      detailsButton?.focus({preventScroll:true});
+      row.scrollIntoView({block:'center'});
+    }});
+  }
 	// Initial load
 	loadAndRender();
 	
