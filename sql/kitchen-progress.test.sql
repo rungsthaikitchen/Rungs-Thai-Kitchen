@@ -14,6 +14,7 @@ create table public.order_items (
 grant select,update on public.orders to service_role;
 grant select on public.order_items to service_role;
 \ir kitchen-progress.sql
+\ir kitchen-progress-invalidation.sql
 insert into public.orders(id,status,preferred_time,proposed_time,confirmed_time,is_test)
 select id::uuid,status,
 	case when status='customer_accepted_time' then null else slot end,
@@ -89,3 +90,41 @@ begin
  if s->>'cooked_at' is not null or s->>'review_required'<>'true' then raise exception 'amended dish still marked cooked: %',s; end if;
 end$$;
 reset role;
+
+-- Reverting an amendment cannot resurrect the old cooking marker.
+update public.order_items set qty=2 where order_id='00000000-0000-4000-8000-000000000002';
+set role service_role;
+do $$
+declare b uuid:='00000000-0000-4000-8000-000000000002'; s jsonb; r jsonb;
+begin
+ s:=public.rtk_kitchen_progress_list(array[b])->0;
+ if s->>'cooked_at' is not null or s->>'review_required'<>'true' then raise exception 'reverted amendment revived mark'; end if;
+ r:=public.rtk_kitchen_progress_write(b,'mark_cooked',(s->>'revision')::int,s->>'token','fixture@example.invalid');
+ if r->>'result'<>'ok' or r->'order'->>'cooked_at' is null then raise exception 'reconfirmation failed'; end if;
+end$$;
+reset role;
+-- A payment-only update must not invalidate a cooked order.
+update public.orders set paid=true where id='00000000-0000-4000-8000-000000000002';
+do $$begin
+ if public.rtk_kitchen_progress_list(array['00000000-0000-4000-8000-000000000002'::uuid])->0->>'cooked_at' is null then
+  raise exception 'unrelated payment field invalidated mark'; end if;
+end$$;
+-- Reopened orders return to Ready to cook, even if every field is identical.
+grant select, update on public.orders to authenticated;
+set role authenticated;
+update public.orders set status='completed' where id='00000000-0000-4000-8000-000000000002';
+update public.orders set status='customer_accepted_time' where id='00000000-0000-4000-8000-000000000002';
+reset role;
+set role service_role;
+do $$
+declare b uuid:='00000000-0000-4000-8000-000000000002'; s jsonb;
+begin
+ s:=public.rtk_kitchen_progress_list(array[b])->0;
+ if s->>'cooked_at' is not null or s->>'review_required'<>'true' then raise exception 'reopened order revived mark'; end if;
+end$$;
+reset role;
+do $$begin
+ if has_schema_privilege('authenticated','rtk_kitchen_internal','USAGE') or
+    has_function_privilege('authenticated','rtk_kitchen_internal.invalidate_cooking()','EXECUTE')
+ then raise exception 'trigger privilege exposed'; end if;
+end$$;
