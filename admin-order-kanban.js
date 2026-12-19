@@ -289,16 +289,37 @@
         const actions=node('div',undefined,'kanban-kitchen-actions');
         const move=node('button',target==='delivery'?(p.review_required?'Confirm cooked after change':'Mark as cooked'):'Undo cooked','btn-small kanban-cook');
         move.type='button';move.dataset.kitchenMove=String(o.id);
-        move.addEventListener('pointerdown',e=>{
-          if(e.button===0)tapPointer=e.pointerId;
-          // A refresh must not remove the button before the touch click is delivered.
-        });
-        move.setAttribute('aria-label',move.textContent+' '+(o.order_ref||o.id));
-        move.addEventListener('click',()=>{
+        let touchPress=null,touchActivated=false;
+        const activate=()=>{
           tapPointer=null;drawDeferred=false;
           void moveOrder(o.id,target,p.token,p.revision);
           draw();
+        };
+        move.addEventListener('pointerdown',e=>{
+          if(e.button!==0)return;
+          tapPointer=e.pointerId;
+          touchActivated=e.pointerType==='touch';
+          if(touchActivated){
+            touchPress={id:e.pointerId,x:e.clientX,y:e.clientY,at:Date.now(),moved:false};
+          }
+          // A refresh must not remove the button before the touch gesture is delivered.
         });
+        move.addEventListener('pointermove',e=>{
+          if(touchPress?.id===e.pointerId&&Math.hypot(e.clientX-touchPress.x,e.clientY-touchPress.y)>10)touchPress.moved=true;
+        });
+        move.addEventListener('pointercancel',()=>{touchPress=null;});
+        move.addEventListener('pointerup',e=>{
+          const press=touchPress;touchPress=null;
+          if(e.pointerType!=='touch'||!press||press.id!==e.pointerId||press.moved||
+             Math.hypot(e.clientX-press.x,e.clientY-press.y)>10||Date.now()-press.at>1000||
+             document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-kitchen-move]')!==move)return;
+          // Handle a deliberate touch release, including browsers that suppress
+          // their native click after dragging. Suppress the duplicate click.
+          touchActivated=true;
+          globalThis.setTimeout(activate,50);
+        });
+        move.setAttribute('aria-label',move.textContent+' '+(o.order_ref||o.id));
+        move.addEventListener('click',e=>{if(!touchActivated||e.detail===0)activate();});
         actions.append(move);
         if(!p.review_required){
           const handle=node('button','⋮⋮','kanban-drag-handle');
