@@ -31,12 +31,12 @@ async function setup(browser,{touch=false}={}){
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{requests.push(route.request().url());return route.abort();});
  await page.exposeFunction('fixtureKitchen',gateway);
- await page.clock.install({time:new Date(fixed)});
  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+read('admin-order-kanban.css')+'</style>'+
  button+'<div id="liveDashboard">Financial dashboard</div>'+board+'<table class="orders-table"><tr><td>List</td></tr></table><div id="empty"></div><script>'+
  read('admin-order-kanban.js')+
  '\nwindow.fetch=async(url,o)=>{if(url!=="/admin-api/kitchen-progress")throw Error("unexpected endpoint");const data=await window.fixtureKitchen(JSON.parse(o.body));return {ok:data.success===true,json:async()=>data};};'+
- 'window.testBoard=RTKOrderKanban.mount({document,kitchen:RTKOrderKanban.createKitchenClient(window.fetch),onManage(){}});</script>');
+  'window.testEvents=[];for(const type of ["pointerdown","pointerup","pointercancel","touchstart","touchend","click"])document.addEventListener(type,e=>window.testEvents.push([type,e.target.getAttribute("aria-label"),e.target.tagName]),true);'+
+ 'window.testBoard=RTKOrderKanban.mount({document,kitchen:RTKOrderKanban.createKitchenClient(window.fetch),now:()=>'+fixed+',tick:(fn,ms)=>{if(ms===10000)window.testPoll=fn;},onManage(){}});</script>');
  await page.evaluate(o=>window.testBoard.setOrders([o]),record);
  await page.locator('#orders-kanban-toggle').click();
  await page.getByRole('button',{name:'Mark as cooked RTK-SYNTHETIC'}).waitFor();
@@ -74,20 +74,19 @@ async function drag(page,target,touch,ctx){
   await b.locator('[data-lane=delivery] [data-kanban-order=synthetic]').waitFor();
   assert.equal(writes,1);
   // Independent desktop session gets persisted state on its next poll.
-  await a.clock.fastForward(11000);
+  await a.evaluate(()=>window.testPoll());
   await a.locator('[data-lane=delivery] [data-kanban-order=synthetic]').waitFor();
   assert.match(await a.locator('[data-lane=delivery] [data-kanban-order=synthetic]').textContent(),/Cooked at 18:01/);
   const undo=a.getByRole('button',{name:'Undo cooked RTK-SYNTHETIC'});await undo.waitFor();
   if(engine==='chromium')await drag(a,'ready',false,desktop.ctx);else await undo.click();
   await a.locator('[data-lane=ready] [data-kanban-order=synthetic]').waitFor();
-  await b.clock.fastForward(11000);
+  await b.evaluate(()=>window.testPoll());
   await b.locator('[data-lane=ready] [data-kanban-order=synthetic]').waitFor();
   assert.equal(writes,2);
   // A failed write never moves the card optimistically.
   // A tap may finish before the exposed asynchronous gateway function runs.
   failNext=true;await b.getByRole('button',{name:'Mark as cooked RTK-SYNTHETIC'}).tap();
-  await b.clock.runFor(500);
-  await waitForWrites(3);
+  try{await waitForWrites(3);}catch(e){console.error('Touch event trace',await b.evaluate(()=>window.testEvents));throw e;}
   await b.getByRole('button',{name:'Mark as cooked RTK-SYNTHETIC'}).waitFor();
   assert.equal(await b.locator('[data-lane=delivery] [data-kanban-order=synthetic]').count(),0);
   assert.equal(writes,3);
