@@ -3,8 +3,8 @@
 <html lang="en">
 <head>
 <script src="/admin-api/legacy-payment-ui-config"></script>
-<link rel="stylesheet" href="/admin-order-kanban.css?v=20261219">
-<script src="/admin-order-kanban.js?v=20261219"></script>
+<link rel="stylesheet" href="/admin-order-kanban.css?v=kitchen-20261219">
+<script src="/admin-order-kanban.js?v=kitchen-20261219"></script>
 <script defer src="/customer-menu-catalogue.js?v=som-tam-20261210"></script>
 <script defer src="/menu-availability-admin.js?v=20261210"></script>
 <script defer src="/master-wok-basket-review-client.js"></script>
@@ -1061,10 +1061,12 @@ tbody#tbody tr.row-attention:hover > td {
       <section id="orders-kanban" aria-labelledby="kanban-title" hidden>
         <div class="kanban-heading">
           <h2 id="kanban-title">Service order board</h2>
-          <p>UK delivery times · Manage order opens the existing Admin actions.</p>
+          <p>UK delivery times · Manage order opens existing Admin actions.</p>
+          <button type="button" class="btn" data-kitchen-toggle aria-pressed="false">Kitchen mode</button>
         </div>
         <p class="kanban-summary" data-kanban-summary role="status"></p>
         <p class="kanban-state" data-kanban-state></p>
+        <p class="kanban-state" data-kitchen-state role="status"></p>
         <div class="kanban-lanes" data-kanban-lanes></div>
         <details class="kanban-earlier" data-kanban-earlier hidden>
           <summary>Earlier unresolved orders</summary>
@@ -3245,7 +3247,7 @@ for (const o of orders) {
 
   // Optional read-only board; preserve the authoritative list and existing actions.
   if (!showLegacyPaymentTest && window.RTKOrderKanban) {
-    orderKanban = window.RTKOrderKanban.mount({document, onManage: orderId => {
+    orderKanban = window.RTKOrderKanban.mount({document, kitchen: window.RTKOrderKanban.createKitchenClient(window.fetch.bind(window)), onManage: orderId => {
       const locate = () => Array.from(tbody.querySelectorAll('tr[data-order-id]'))
         .find(row => row.dataset.orderId === String(orderId));
       let row = locate();

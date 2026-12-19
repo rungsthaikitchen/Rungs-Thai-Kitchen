@@ -92,3 +92,15 @@ test('Admin retains default list, real existing action routing, and preview/test
     if (m[1].trim()) assert.doesNotThrow(()=>new Function(m[1]));
   }
 });
+test('cooking progress is separate from lifecycle and stale markers cannot create delivery-ready cards',()=>{
+  const o=order('1','customer_accepted_time',{proposed_time:iso('20:40')});
+  const p={order_id:o.id,status:o.status,agreed_time:iso('20:40'),cooked_at:iso('19:55'),revision:1,token:'a'.repeat(32),items:[{name:'Synthetic curry',qty:1}]};
+  assert.equal(classify({...o,kitchenProgress:p},now).lane,'delivery');
+  assert.equal(boardModel([{...o,kitchenProgress:p}],{now}).current.cooked,1);
+  assert.equal(boardModel([{...o,kitchenProgress:p}],{now}).current.ready,1);
+  assert.equal(classify({...o,status:'completed',kitchenProgress:p},now).lane,'closed');
+  assert.equal(classify({...o,proposed_time:iso('20:45'),kitchenProgress:p},now).lane,'ready');
+  const amended=classify({...o,kitchenProgress:{...p,cooked_at:null,review_required:true}},now);
+  assert.equal(amended.lane,'ready');
+  assert.equal(amended.warning,'exception');
+});

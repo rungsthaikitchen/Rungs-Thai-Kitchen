@@ -19,7 +19,7 @@ const wiring=admin.match(/  \/\/ Optional read-only board;[\s\S]*?\r?\n\t\/\/ In
     'function render(){tbody.insertAdjacentHTML("beforeend",\'<tr data-order-id="old"><td><button data-action="toggle">Details old</button></td></tr><tr hidden><td>Old details</td></tr>\');}function getFilteredOrders(){return [];}function syncTodayOnlyCheckbox(){}'+
     'document.addEventListener("click",e=>{if(e.target.dataset.action==="toggle")e.target.closest("tr").nextElementSibling.hidden=false;});'+
     // setContent uses about:blank, so simulate storage only for this fixture.
-    'Object.defineProperty(window,"localStorage",{value:{setItem(){}}});'+wiring+'\nwindow.testBoard=orderKanban;</script>');
+    'Object.defineProperty(window,"localStorage",{value:{setItem(){}}});window.fetch=async()=>({ok:true,json:async()=>({success:true,orders:[]})});'+wiring+'\nwindow.testBoard=orderKanban;</script>');
   assert.equal(await page.locator('#orders-kanban').isVisible(),false);
   assert.equal(await page.locator('.orders-table').isVisible(),true);
   await page.locator('#orders-kanban-toggle').click();
