@@ -1,0 +1,39 @@
+name: Checkout preferred time integrity
+on:
+  pull_request:
+    paths:
+      - 'customer-checkout-submission.js'
+      - 'sql/checkout-preferred-time-guard*.sql'
+      - 'tests/checkout-preferred-time-integrity.test.cjs'
+      - '.github/workflows/checkout-preferred-time-integrity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  time-integrity:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: rtk_time_fixture
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture -d rtk_time_fixture"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      PGPASSWORD: fixture
+      TZ: Europe/London
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/checkout-preferred-time-integrity.test.cjs
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U fixture -d rtk_time_fixture -f sql/checkout-preferred-time-guard.test.sql
