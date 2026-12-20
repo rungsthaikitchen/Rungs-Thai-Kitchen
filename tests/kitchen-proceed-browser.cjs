@@ -34,7 +34,7 @@ const card=(p,l)=>p.locator('[data-lane='+l+'] [data-kanban-order=synthetic]');
 async function refresh(p){await p.evaluate(o=>window.testBoard.setOrders([o]),current);}
 async function drag(p){
  const s=await p.locator('[data-kitchen-drag=synthetic]').boundingBox(),d=await p.locator('[data-lane=ready]').boundingBox();
- await p.mouse.move(s.x+s.width/2,s.y+s.height/2);await p.mouse.down();await p.mouse.move(d.x+d.width/2,d.y+80,{steps:10});await p.mouse.up();
+ await p.mouse.move(s.x+s.width/2,s.y+s.height/2);await p.mouse.down();await p.mouse.move(d.x+d.width/2,d.y+Math.min(65,d.height/2),{steps:10});await p.mouse.up();
 }
 (async()=>{
  const browser=await ({chromium,webkit}[engine]).launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox','--disable-dev-shm-usage'],executablePath:process.env.MW_BROWSER_EXECUTABLE||undefined}:{})});
