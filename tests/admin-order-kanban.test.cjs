@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const {classify,boardModel,instant,ukDay} = require('../admin-order-kanban.js');
+const {classify,boardModel,instant,ukDay,reconcileKitchenView} = require('../admin-order-kanban.js');
 const now = Date.parse('2026-12-19T20:00:00Z');
 const iso = hm => '2026-12-19T'+hm+':00Z';
 const order = (id,status,extra={}) => ({id,order_ref:'RTK-'+id,status,created_at:iso('17:00'),...extra});
@@ -103,4 +103,36 @@ test('cooking progress is separate from lifecycle and stale markers cannot creat
   const amended=classify({...o,kitchenProgress:{...p,cooked_at:null,review_required:true}},now);
   assert.equal(amended.lane,'ready');
   assert.equal(amended.warning,'exception');
+});
+
+test('staff-authorised proposal stays pending in lifecycle but promotes to ready using proposed time',()=>{
+ const o=order('p','proposed',{preferred_time:iso('20:30'),proposed_time:iso('20:40')});
+ const progress={order_id:o.id,status:'proposed',agreed_time:iso('20:40'),proceed_authorised:true,revision:1,token:'a'.repeat(32),items:[{name:'Curry',qty:1}]};
+ assert.equal(classify(o,now).lane,'customer');
+ const authorised=classify({...o,kitchenProgress:progress},now);
+ assert.equal(authorised.lane,'ready');assert.equal(authorised.status,'proposed');assert.equal(authorised.time,Date.parse(iso('20:40')));
+ assert.equal(authorised.authorised,true);
+ assert.equal(classify({...o,kitchenProgress:{...progress,cooked_at:iso('19:55')}},now).lane,'delivery');
+ assert.equal(classify({...o,proposed_time:iso('20:45'),kitchenProgress:progress},now).lane,'customer');
+});
+test('declined staff-authorised proposal is urgent, whether food was cooked or not',()=>{
+ const o=order('p','customer_declined_time',{proposed_time:iso('20:40')});
+ assert.equal(classify(o,now).lane,'closed');
+ for(const cooked of [false,true]){
+  const progress={order_id:o.id,status:o.status,agreed_time:iso('20:40'),decline_exception:true,had_cooked:cooked,revision:2,token:'a'.repeat(32)};
+  const item=classify({...o,kitchenProgress:progress},now);
+  assert.equal(item.lane,'action');assert.equal(item.warning,'exception');assert.equal(item.declineException,true);
+  assert.equal(boardModel([{...o,kitchenProgress:progress}],{now}).current.exceptions,1);
+  assert.equal(classify({...o,status:'completed',kitchenProgress:progress},now).lane,'closed');
+ }
+});
+
+test('decline hold works when either independent data channel is delayed; completed raw order wins',()=>{
+ const o=order('p','proposed',{proposed_time:iso('20:40')});
+ const p={order_id:o.id,status:'proposed',agreed_time:o.proposed_time,proceed_authorised:true,cooked_at:iso('19:55')};
+ const declined={...p,status:'customer_declined_time',decline_exception:true,had_cooked:true,cooked_at:null};
+ assert.equal(classify(reconcileKitchenView(o,declined,true),now).lane,'action');
+ assert.equal(classify(reconcileKitchenView({...o,status:'customer_declined_time'},p,false),now).lane,'action');
+ assert.equal(classify(reconcileKitchenView({...o,status:'completed'},declined,true),now).lane,'closed');
+ assert.equal(classify(reconcileKitchenView({...o,proposed_time:iso('20:45')},declined,true),now).lane,'customer');
 });

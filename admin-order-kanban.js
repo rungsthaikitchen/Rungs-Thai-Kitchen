@@ -44,12 +44,33 @@
     return progress && progress.status===status && instant(progress.agreed_time)===time
       && String(progress.order_id)===String(order.id) ? progress : null;
   }
+  function reconcileKitchenView(order,progress,healthy) {
+    // Orders and cooking progress arrive on independent channels. A verified,
+    // exact-proposal decision from the kitchen RPC must not wait for realtime.
+    // Never overlay a terminal raw status or different proposal.
+    if(!progress||String(progress.order_id)!==String(order.id)||
+       instant(order.proposed_time)===null||instant(order.proposed_time)!==instant(progress.agreed_time))
+      return {...order,kitchenProgress:progress};
+    if(healthy&&order.status==='proposed'&&
+       (progress.status==='customer_accepted_time'||(progress.status==='customer_declined_time'&&progress.decline_exception===true))){
+      return {...order,status:progress.status,confirmed_time:progress.status==='customer_accepted_time'?progress.agreed_time:order.confirmed_time,kitchenProgress:progress};
+    }
+    // An independently observed decline plus an exact cached staff approval
+    // warrants an immediate conservative hold, even while the next RPC loads.
+    if(order.status==='customer_declined_time'&&progress.status==='proposed'&&progress.proceed_authorised===true){
+      return {...order,kitchenProgress:{...progress,status:'customer_declined_time',
+        cooked_at:null,decline_exception:true,decline_alert_status:'pending',
+        had_cooked:progress.had_cooked===true||instant(progress.cooked_at)!==null}};
+    }
+    return {...order,kitchenProgress:progress};
+  }
   function classify(order, now = Date.now()) {
     const status = String(order.status || 'pending').toLowerCase();
     let lane = CLOSED.has(status) ? 'closed' : READY.has(status) ? 'ready'
       : status === 'proposed' ? 'customer' : 'action';
     const fields = status === 'customer_accepted_time' ? ['confirmed_time','proposed_time']
       : status === 'proposed' ? ['proposed_time']
+      : status === 'customer_declined_time' ? ['proposed_time','confirmed_time','preferred_time']
       : lane === 'ready' ? ['confirmed_time','preferred_time']
       : lane === 'closed' ? ['confirmed_time','proposed_time','preferred_time']
       : ['preferred_time'];
@@ -61,15 +82,23 @@
     const today = ukDay(now);
     const unknownStatus = !Object.prototype.hasOwnProperty.call(LABELS,status);
     const missingTime = lane !== 'closed' && time === null;
-    const progress = lane==='ready' ? matchingProgress(order,status,time) : null;
-    if (progress && !progress.review_required && instant(progress.cooked_at)!==null) lane='delivery';
+    // A staff decision is not a customer acknowledgement. Only a matching
+    // authoritative kitchen snapshot can promote an outstanding proposal.
+    const proposalTime=firstTime(order,['proposed_time']);
+    const progress=(lane==='ready'||status==='proposed'||status==='customer_declined_time')
+      ? matchingProgress(order,status,status==='customer_declined_time'?proposalTime:time) : null;
+    const authorised=status==='proposed'&&progress?.proceed_authorised===true;
+    const declineException=status==='customer_declined_time'&&progress?.decline_exception===true;
+    if(authorised)lane='ready';
+    if(declineException)lane='action';
+    if(lane==='ready'&&progress&&!progress.review_required&&instant(progress.cooked_at)!==null)lane='delivery';
     let warning = null;
     if (lane !== 'closed') {
-      if (missingTime || unknownStatus || progress?.review_required) warning = 'exception';
+      if (declineException || missingTime || unknownStatus || progress?.review_required) warning = 'exception';
       else if (['ready','delivery'].includes(lane) && time <= now) warning = 'overdue';
       else if (['ready','delivery'].includes(lane) && time - now <= 20*60*1000) warning = 'soon';
     }
-    return {order,status,lane,time,day,warning,missingTime,unknownStatus,progress,
+    return {order,status,lane,time,day,warning,missingTime,unknownStatus,progress,authorised,declineException,
       earlier:day !== null && day < today, future:day !== null && day > today,
       label:LABELS[status] || 'Unrecognised status: '+status};
   }
@@ -142,10 +171,10 @@
     let orders = [], todayOnly = true, active = false, loadedAt = null, error = false, loading = false;
     let kitchenMode=false, progress=new Map(), kitchenHealthy=false, kitchenError='', busy=false;
     let loadingKitchen=false, generation=0, drag=null, drawDeferred=false, tapPointer=null, settlingDrag=false;
-    const visibleOrders=()=>orders.map(o=>({...o,kitchenProgress:progress.get(String(o.id))}));
+    const visibleOrders=()=>orders.map(o=>reconcileKitchenView(o,progress.get(String(o.id)),kitchenHealthy));
     const currentIds=()=>orders.filter(o=>{
       const i=classify(o,now());
-      return i.lane==='ready'&&!i.earlier&&!i.future&&i.time!==null&&o.is_test!==true;
+      return o.is_test!==true&&((!i.earlier&&!i.future&&i.time!==null&&['ready','customer'].includes(i.lane))||i.status==='customer_declined_time');
     }).map(o=>String(o.id));
     function progressMatchesOrder(o,p) {
       const i=classify(o,now());
@@ -153,7 +182,7 @@
     }
     function canMove(item) {
       return !!(active && kitchen && kitchenHealthy && !settlingDrag && !busy && !error && !loading && !item.earlier && !item.future &&
-        ['ready','delivery'].includes(item.lane) && item.progress && Array.isArray(item.progress.items) &&
+        ['customer','ready','delivery'].includes(item.lane) && item.progress && Array.isArray(item.progress.items) &&
         item.progress.items.length && progressMatchesOrder(item.order,item.progress));
     }
     async function pollKitchen() {
@@ -178,21 +207,25 @@
         if(version!==generation&&!busy&&active)void pollKitchen();
       }
     }
-    async function moveOrder(id,target,expectedToken,expectedRevision) {
+    function targetFor(item) {return item.lane==='customer'?'ready':item.lane==='ready'?'delivery':'ready';}
+    async function moveOrder(id,target,expectedToken,expectedRevision,withdraw=false) {
       const o=visibleOrders().find(x=>String(x.id)===String(id));
       if(!o)return;
       const item=classify(o,now()), p=item.progress;
-      if(!canMove(item)||p.token!==expectedToken||p.revision!==expectedRevision||
-        !(item.lane==='ready'&&target==='delivery'||item.lane==='delivery'&&target==='ready'))return;
+      if(!canMove(item)||p.token!==expectedToken||p.revision!==expectedRevision)return;
+      const action=withdraw&&item.lane==='ready'&&item.authorised&&!p.had_cooked?'withdraw_proceed'
+        : !withdraw&&target===targetFor(item)?(item.lane==='customer'?'proceed':target==='delivery'?'mark_cooked':'undo_cooked'):null;
+      if(!action)return;
+      if(action==='proceed'&&!globalThis.confirm('Proceed with the proposed delivery time without customer acknowledgement? A later decline will put this order on hold.'))return;
       busy=true;generation++;kitchenHealthy=false;kitchenError='Saving cooking progress…';draw();
       try{
-        const action=target==='delivery'?'mark_cooked':'undo_cooked';
         const result=await kitchen.move({action,orderId:id,expectedRevision:p.revision,expectedToken:p.token});
-        // Only an authoritative matching response may move a card, never an optimistic UI guess.
         if(!result||String(result.order_id)!==String(id)||result.token!==p.token||
           result.status!==p.status||instant(result.agreed_time)!==item.time||
           !Number.isInteger(result.revision)||result.revision<p.revision||
-          (target==='delivery' ? instant(result.cooked_at)===null : result.cooked_at!==null))
+          (action==='proceed' ? result.proceed_authorised!==true :
+            action==='withdraw_proceed' ? result.proceed_authorised!==false :
+            action==='mark_cooked' ? instant(result.cooked_at)===null : result.cooked_at!==null))
           throw Error('Unverified kitchen response');
         progress.set(String(id),result);kitchenError='';
       }catch(_){kitchenError='Cooking update not confirmed. Check the latest order before trying again.';}
@@ -205,7 +238,7 @@
       draw();
     }
     function startDrag(event,item,handle) {
-      if(event.button!==0||!canMove(item)||item.progress.review_required||drag)return;
+      if(event.button!==0||!canMove(item)||(item.progress.review_required&&item.lane!=='customer')||drag)return;
       const p=item.progress;
       drag={id:item.order.id,token:p.token,revision:p.revision,from:item.lane,pointer:event.pointerId,
         x:event.clientX,y:event.clientY,moved:false,handle,target:null};
@@ -260,6 +293,10 @@
       card.append(node('div',timing,'kanban-time'));
       if (item.time !== null && (item.earlier || item.future || !todayOnly)) card.append(node('div',dayFmt.format(item.time),'kanban-date'));
       card.append(node('div',item.label,'kanban-status'));
+      if(item.authorised)card.append(node('div','Staff authorised — customer response outstanding','kanban-pending-ack'));
+      if(item.authorised&&instant(o.preferred_time)!==null)card.append(node('div','Originally requested '+timeFmt.format(instant(o.preferred_time)),'kanban-date'));
+      if(item.declineException)card.append(node('div',item.progress.had_cooked?'STOP — CUSTOMER DECLINED AFTER COOKING. DO NOT DISPATCH.':'STOP — CUSTOMER DECLINED. DO NOT COOK.','kanban-hold'));
+      if(item.declineException&&item.progress.decline_alert_status!=='sent')card.append(node('div','Staff alert not confirmed — contact Admin now','kanban-warning'));
       if(item.lane==='delivery'&&item.progress)card.append(node('div','Cooked at '+timeFmt.format(instant(item.progress.cooked_at)),'kanban-cooked'));
       if(kitchenMode||['ready','delivery'].includes(item.lane)){
         const rows=item.progress?.items||o.order_items||[];
@@ -279,15 +316,15 @@
       }
       if (item.warning) {
         const mins = item.time === null ? null : Math.ceil((item.time-at)/60000);
-        const warning = item.warning === 'exception' ? (item.missingTime ? 'Check missing date / time' : item.progress?.review_required ? 'Order changed — recheck cooking' : 'Check order status')
+        const warning = item.warning === 'exception' ? (item.declineException ? 'Urgent — resolve customer response in Admin' : item.missingTime ? 'Check missing date / time' : item.progress?.review_required ? 'Order changed — recheck cooking' : 'Check order status')
           : item.warning === 'overdue' ? (item.earlier ? 'Earlier unresolved — verify fulfilment' : 'Overdue · '+Math.max(0,Math.floor((at-item.time)/60000))+' min')
           : 'Due in '+Math.max(0,mins)+' min';
         card.append(node('div',warning,'kanban-warning'));
       }
       if(canMove(item)){
-        const p=item.progress, target=item.lane==='delivery'?'ready':'delivery';
+        const p=item.progress, target=targetFor(item);
         const actions=node('div',undefined,'kanban-kitchen-actions');
-        const move=node('button',target==='delivery'?(p.review_required?'Confirm cooked after change':'Mark as cooked'):'Undo cooked','btn-small kanban-cook');
+        const move=node('button',item.lane==='customer'?'Proceed without acknowledgement':target==='delivery'?(p.review_required?'Confirm cooked after change':'Mark as cooked'):'Undo cooked','btn-small kanban-cook');
         move.type='button';move.dataset.kitchenMove=String(o.id);
         let touchPress=null,touchActivated=false;
         const activate=()=>{
@@ -321,7 +358,13 @@
         move.setAttribute('aria-label',move.textContent+' '+(o.order_ref||o.id));
         move.addEventListener('click',e=>{if(!touchActivated||e.detail===0)activate();});
         actions.append(move);
-        if(!p.review_required){
+        if(item.authorised&&item.lane==='ready'&&!p.had_cooked&&!kitchenMode){
+          const withdraw=node('button','Withdraw staff approval','btn-small');
+          withdraw.type='button';
+          withdraw.addEventListener('click',()=>void moveOrder(o.id,'customer',p.token,p.revision,true));
+          actions.append(withdraw);
+        }
+        if(!p.review_required||item.lane==='customer'){
           const handle=node('button','⋮⋮','kanban-drag-handle');
           handle.type='button';handle.tabIndex=-1;handle.setAttribute('aria-label','Drag '+(o.order_ref||o.id)+' to '+(target==='delivery'?'Ready for delivery':'Ready to cook'));
           handle.title='Hold and drag';handle.dataset.kitchenDrag=String(o.id);
@@ -369,13 +412,14 @@
       summary.dataset.alert = String(c.overdue > 0 || c.exceptions > 0 || error);
       const fragment = document.createDocumentFragment();
       for(const [key,label] of LANES) {
-        if(kitchenMode&&!['ready','delivery'].includes(key))continue;
+        const displayed=kitchenMode&&key==='action'?model.lanes[key].filter(i=>i.declineException):model.lanes[key];
+        if(kitchenMode&&!['ready','delivery'].includes(key)&&!(key==='action'&&displayed.length))continue;
         const section = node('section',undefined,'kanban-lane');
         section.dataset.lane = key;
-        section.append(node('h3',label+' ('+model.lanes[key].length+')'));
+        section.append(node('h3',label+' ('+displayed.length+')'));
         const cards = node('div',undefined,'kanban-cards');
-        for(const item of model.lanes[key]) cards.append(makeCard(item,at));
-        if (!model.lanes[key].length) cards.append(node('p',loadedAt === null ? 'Not loaded' : 'No orders in this lane','kanban-empty'));
+        for(const item of displayed) cards.append(makeCard(item,at));
+        if (!displayed.length) cards.append(node('p',loadedAt === null ? 'Not loaded' : 'No orders in this lane','kanban-empty'));
         section.append(cards);
         fragment.append(section);
       }
@@ -425,5 +469,5 @@
       markError() { loading = false; error = true; kitchenHealthy=false; draw(); }
     };
   }
-  return {instant,ukDay,classify,boardModel,mount,createKitchenClient};
+  return {instant,ukDay,classify,boardModel,mount,createKitchenClient,reconcileKitchenView};
 });
