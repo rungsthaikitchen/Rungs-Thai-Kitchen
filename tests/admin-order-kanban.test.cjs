@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const {classify,boardModel,instant,ukDay} = require('../admin-order-kanban.js');
+const {classify,boardModel,instant,ukDay,reconcileKitchenView} = require('../admin-order-kanban.js');
 const now = Date.parse('2026-12-19T20:00:00Z');
 const iso = hm => '2026-12-19T'+hm+':00Z';
 const order = (id,status,extra={}) => ({id,order_ref:'RTK-'+id,status,created_at:iso('17:00'),...extra});
@@ -125,4 +125,14 @@ test('declined staff-authorised proposal is urgent, whether food was cooked or n
   assert.equal(boardModel([{...o,kitchenProgress:progress}],{now}).current.exceptions,1);
   assert.equal(classify({...o,status:'completed',kitchenProgress:progress},now).lane,'closed');
  }
+});
+
+test('decline hold works when either independent data channel is delayed; completed raw order wins',()=>{
+ const o=order('p','proposed',{proposed_time:iso('20:40')});
+ const p={order_id:o.id,status:'proposed',agreed_time:o.proposed_time,proceed_authorised:true,cooked_at:iso('19:55')};
+ const declined={...p,status:'customer_declined_time',decline_exception:true,had_cooked:true,cooked_at:null};
+ assert.equal(classify(reconcileKitchenView(o,declined,true),now).lane,'action');
+ assert.equal(classify(reconcileKitchenView({...o,status:'customer_declined_time'},p,false),now).lane,'action');
+ assert.equal(classify(reconcileKitchenView({...o,status:'completed'},declined,true),now).lane,'closed');
+ assert.equal(classify(reconcileKitchenView({...o,proposed_time:iso('20:45')},declined,true),now).lane,'customer');
 });
