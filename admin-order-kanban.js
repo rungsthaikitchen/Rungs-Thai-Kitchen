@@ -44,6 +44,26 @@
     return progress && progress.status===status && instant(progress.agreed_time)===time
       && String(progress.order_id)===String(order.id) ? progress : null;
   }
+  function reconcileKitchenView(order,progress,healthy) {
+    // Orders and cooking progress arrive on independent channels. A verified,
+    // exact-proposal decision from the kitchen RPC must not wait for realtime.
+    // Never overlay a terminal raw status or different proposal.
+    if(!progress||String(progress.order_id)!==String(order.id)||
+       instant(order.proposed_time)===null||instant(order.proposed_time)!==instant(progress.agreed_time))
+      return {...order,kitchenProgress:progress};
+    if(healthy&&order.status==='proposed'&&
+       (progress.status==='customer_accepted_time'||(progress.status==='customer_declined_time'&&progress.decline_exception===true))){
+      return {...order,status:progress.status,confirmed_time:progress.status==='customer_accepted_time'?progress.agreed_time:order.confirmed_time,kitchenProgress:progress};
+    }
+    // An independently observed decline plus an exact cached staff approval
+    // warrants an immediate conservative hold, even while the next RPC loads.
+    if(order.status==='customer_declined_time'&&progress.status==='proposed'&&progress.proceed_authorised===true){
+      return {...order,kitchenProgress:{...progress,status:'customer_declined_time',
+        cooked_at:null,decline_exception:true,decline_alert_status:'pending',
+        had_cooked:progress.had_cooked===true||instant(progress.cooked_at)!==null}};
+    }
+    return {...order,kitchenProgress:progress};
+  }
   function classify(order, now = Date.now()) {
     const status = String(order.status || 'pending').toLowerCase();
     let lane = CLOSED.has(status) ? 'closed' : READY.has(status) ? 'ready'
@@ -151,7 +171,7 @@
     let orders = [], todayOnly = true, active = false, loadedAt = null, error = false, loading = false;
     let kitchenMode=false, progress=new Map(), kitchenHealthy=false, kitchenError='', busy=false;
     let loadingKitchen=false, generation=0, drag=null, drawDeferred=false, tapPointer=null, settlingDrag=false;
-    const visibleOrders=()=>orders.map(o=>({...o,kitchenProgress:progress.get(String(o.id))}));
+    const visibleOrders=()=>orders.map(o=>reconcileKitchenView(o,progress.get(String(o.id)),kitchenHealthy));
     const currentIds=()=>orders.filter(o=>{
       const i=classify(o,now());
       return o.is_test!==true&&((!i.earlier&&!i.future&&i.time!==null&&['ready','customer'].includes(i.lane))||i.status==='customer_declined_time');
@@ -449,5 +469,5 @@
       markError() { loading = false; error = true; kitchenHealthy=false; draw(); }
     };
   }
-  return {instant,ukDay,classify,boardModel,mount,createKitchenClient};
+  return {instant,ukDay,classify,boardModel,mount,createKitchenClient,reconcileKitchenView};
 });
