@@ -58,3 +58,6 @@
 @media(max-width:780px) { .kanban-lanes { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:540px) { .kanban-lanes,.rtk-kitchen-mode .kanban-lanes { grid-template-columns:minmax(0,1fr); } }
 .rtk-kitchen-mode #basket-reviews-panel { display:none !important; }
+
+.kanban-pending-ack{background:#fef3c7;color:#78350f;border:1px solid #d97706;border-radius:6px;padding:6px 8px;font-weight:700;font-size:.85rem}
+.kanban-hold{background:#fee2e2;color:#991b1b;border:2px solid #dc2626;border-radius:6px;padding:8px;font-weight:800;font-size:.85rem}
