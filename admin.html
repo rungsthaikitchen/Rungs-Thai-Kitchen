@@ -1059,6 +1059,7 @@ tbody#tbody tr.row-attention:hover > td {
   <main>
     <div class="wrap">
       <p id="order-contact-notice" role="status" hidden>Some order contacts are unavailable. Refresh Admin before contacting those customers.</p>
+      <p id="customer-notification-notice" role="status" hidden>Customer notification status is unavailable. Check directly before assuming messages were sent.</p>
       <section id="orders-kanban" aria-labelledby="kanban-title" hidden>
         <div class="kanban-heading">
           <h2 id="kanban-title">Service order board</h2>
@@ -2749,6 +2750,7 @@ const discountLabel =
         ${canReviewContact && customer.existingConfirmationEnabled === true && o.is_test === false && o.paid === true && status === 'completed'
           ? '<button type="button" class="btn-small" data-existing-review="confirm_existing_customer">Confirm existing customer</button><button type="button" class="btn-small" data-existing-review="correct_existing_customer">Correct customer details</button>' : ''}
         <div class="small muted">${escapeHtmlForDash(customer.phone || '')}</div>
+        ${window.RTKOrderKanban?.notificationAttention?.(o) ? '<div class="kanban-warning">'+escapeHtmlForDash(window.RTKOrderKanban.notificationAttention(o))+'</div>' : ''}
       </td>
       <td><span class="pill">${(o.order_type || 'collection').toUpperCase()}</span></td>
       <td>${fmtCustomerTime(o.preferred_time, o.asap_requested)}</td>
@@ -3104,9 +3106,12 @@ async function updateOrderStatus(orderId, newStatus) {
 			return;
 		  }
 				 if (!loadedOrders) { orderKanban?.markError(); return; }
-                 const contactIds = loadedOrders.filter(order => order.has_order_contact).map(order => order.id);
+                 const contactIds = loadedOrders.filter(order => order.has_order_contact ||
+                   (order.capacity_scheduler === 'LEGACY' && !['completed','cancelled','declined','rejected','refunded'].includes(order.status))).map(order => order.id);
                  const contacts = new Map();
+                 const customerNotifications = new Map();
                  let contactsUnavailable = false;
+                 let notificationAuditUnavailable = false;
                  for (let offset = 0; offset < contactIds.length; offset += 75) {
                    try {
                      const response = await fetch('/admin-api/amendments', {
@@ -3117,15 +3122,22 @@ async function updateOrderStatus(orderId, newStatus) {
                      });
                      if (!response.ok) throw Error('Order contacts unavailable');
                      const data = await response.json();
+                     if (data.notificationAuditAvailable !== true || !Array.isArray(data.customerNotifications)) {
+                       notificationAuditUnavailable = true;
+                     } else {
+                       for (const item of data.customerNotifications) customerNotifications.set(item.order_id, item);
+                     }
                      for (const contact of data.contacts) contacts.set(contact.order_id, {
                        ...contact, existingConfirmationEnabled: data.existingConfirmationEnabled === true
                      });
                    } catch {
                      contactsUnavailable = true;
+                     notificationAuditUnavailable = true;
                      break;
                    }
                  }
                  const orders = loadedOrders.map(order => {
+                   order = {...order, customerNotification: customerNotifications.get(order.id)};
                    if (!order.has_order_contact) return order;
                    const contact = contacts.get(order.id);
                    if (!contact) contactsUnavailable = true;
@@ -3133,6 +3145,8 @@ async function updateOrderStatus(orderId, newStatus) {
                  });
                  const contactNotice = document.getElementById('order-contact-notice');
                  if (contactNotice) contactNotice.hidden = !contactsUnavailable;
+                 const notificationNotice = document.getElementById('customer-notification-notice');
+                 if (notificationNotice) notificationNotice.hidden = !notificationAuditUnavailable;
                  if (showLegacyPaymentTest) {
                    render(orders.filter(order => order.is_test === true &&
                      order.order_ref === legacyPaymentTestRef && order.capacity_scheduler === 'LEGACY'));
@@ -4021,46 +4035,25 @@ async function notifyTimeProposal(orderId, proposedTime) {
   }
 }
 
-/* -----------------------------------------------------------
-   notifyCustomer() — sends SMS/email via Railway backend
------------------------------------------------------------ */
-const NOTIFY_API_BASE = "https://order-backend-production.up.railway.app";
+// Use the same authenticated gateway as time proposals; only the order ID
+// and notification type leave Admin. The server reads the actual saved state/contact.
+async function notifyCustomer(mode, row) {
+  if (!row || !["time_confirmed", "time_declined"].includes(mode)) return null;
+  try {
+    const response = await fetch("/admin-api/time-proposal-notification", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({action: mode === "time_confirmed" ? "confirmed" : "declined", orderId: row.dataset.orderId})
+    });
+    const data = await response.json();
+    return response.ok && data.success === true && ["email", "sms"].includes(data.channel) ? data.channel : null;
+  } catch (_) { return null; }
+}
 
-		async function notifyCustomer(mode, row, extra = {}) {
-		  if (!row) {
-			console.warn("notifyCustomer: missing row");
-			return;
-		  }
-
-			const payload = {
-			  order_id: row.dataset.orderId,
-			  order_ref: row.dataset.orderRef,
-			  name: row.dataset.name,
-			  email: row.dataset.email,
-			  phone: row.dataset.phone,
-			  order_type: row.dataset.orderType,   // ⭐ ADD THIS LINE
-			  asap_requested: row.dataset.asapRequested === "true",
-			  total: Number(row.dataset.total || 0),
-			  communication_preference: row.dataset.communicationPreference || "email",
-			  ...extra
-			};
-
-		  let url = "";
-		  if (mode === "time_confirmed") url = "/notify-time-confirmed";
-		  if (mode === "time_declined")  url = "/notify-time-declined";
-
-		  try {
-			const res = await fetch(NOTIFY_API_BASE + url, {
-			  method: "POST",
-			  headers: { "Content-Type": "text/plain" },
-			  body: JSON.stringify(payload)
-			});
-
-			console.log(`[notifyCustomer] ${mode}:`, res.status, payload);
-		  } catch (err) {
-			console.error("notifyCustomer failed:", err);
-		  }
-		}
+function staffNotificationMessage(result, channel, savedText) {
+  if (result.notification_managed) return savedText + " Customer notification queued.";
+  if (channel) return savedText + " Notification accepted by " + (channel === "sms" ? "SMS" : "email") + " provider.";
+  return savedText + " Customer notification was not confirmed. Please contact the customer.";
+}
 
 		// We are closed Monday (1) and Tuesday (2). All other days are "working".
 			function nextWorkingDay(date) {
@@ -4797,22 +4790,15 @@ document.addEventListener("click", async (event) => {
 
   /* ---------------- ACCEPT ORDER ---------------- */
   if (btn.classList.contains("btn-accept")) {
-    const result = await callOrderAction({ action: "accept", orderId });
-
-    if (result?.success) {
-      const preferredTime =
-        row.dataset.preferredTime ||
-        result.preferred_time ||
-        null;
-
-      if (!result.notification_managed) await notifyCustomer("time_confirmed", row, {
-        preferred_time: preferredTime,
-        asap_requested: row.dataset.asapRequested === "true"
-      });
-
-      alert(result.notification_managed ? "Order accepted. Customer notification queued." : "Order accepted. Customer notified.");
-      location.reload();
-    }
+    btn.disabled = true;
+    try {
+      const result = await callOrderAction({ action: "accept", orderId });
+      if (result?.success) {
+        const channel = result.notification_managed ? null : await notifyCustomer("time_confirmed", row);
+        alert(staffNotificationMessage(result, channel, "Order accepted."));
+        location.reload();
+      }
+    } finally { btn.disabled = false; }
     return;
   }
 
@@ -4821,17 +4807,15 @@ document.addEventListener("click", async (event) => {
     const reason = window.prompt(btn.textContent.trim()==="Cancel order" ? "Cancel this order? Enter a reason (optional), or press Cancel to keep the order." : "Reason for declining? (optional):");
     if (reason === null) return;
 
-    const result = await callOrderAction({
-      action: "decline",
-      orderId,
-      reason: reason.trim()
-    });
-
-    if (result?.success) {
-      if (!result.notification_managed) await notifyCustomer("time_declined", row);
-      alert(result.notification_managed ? "Order declined. Customer notification queued." : "Order declined. Customer notified.");
-      location.reload();
-    }
+    btn.disabled = true;
+    try {
+      const result = await callOrderAction({action: "decline", orderId, reason: reason.trim()});
+      if (result?.success) {
+        const channel = result.notification_managed ? null : await notifyCustomer("time_declined", row);
+        alert(staffNotificationMessage(result, channel, "Order cancelled."));
+        location.reload();
+      }
+    } finally { btn.disabled = false; }
     return;
   }
 
@@ -4890,7 +4874,7 @@ if (btn.classList.contains("btn-suggest")) {
       alert(result.notification_managed
         ? "Suggested time saved. Customer notification queued."
         : channel
-          ? "Suggested time saved. Customer notification sent by " + (channel === "sms" ? "SMS" : "email") + "."
+          ? "Suggested time saved. Notification accepted by " + (channel === "sms" ? "SMS" : "email") + " provider."
           : "Suggested time saved, but the notification was not confirmed. Please contact the customer.");
       location.reload();
     }
