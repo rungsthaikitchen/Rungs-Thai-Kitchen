@@ -64,6 +64,16 @@
     }
     return {...order,kitchenProgress:progress};
   }
+  function notificationAttention(order) {
+    const entry=order.customerNotification;
+    if (!entry || order.is_test===true) return null;
+    const mode={order_created:'Order receipt',time_suggested:'Proposed time',
+      time_confirmed:'Time confirmation',time_declined:'Cancellation',agreed_time:'Agreed time'}[entry.event];
+    if (!mode) return null;
+    if (entry.state==='rejected'||entry.state==='unverified') return mode+' notification not confirmed — contact customer';
+    if (entry.state==='pending') return mode+' notification not yet confirmed — check before resending';
+    return null;
+  }
   function classify(order, now = Date.now()) {
     const status = String(order.status || 'pending').toLowerCase();
     let lane = CLOSED.has(status) ? 'closed' : READY.has(status) ? 'ready'
@@ -293,6 +303,8 @@
       card.append(node('div',timing,'kanban-time'));
       if (item.time !== null && (item.earlier || item.future || !todayOnly)) card.append(node('div',dayFmt.format(item.time),'kanban-date'));
       card.append(node('div',item.label,'kanban-status'));
+      const notificationWarning=notificationAttention(o);
+      if(!kitchenMode&&notificationWarning)card.append(node('div',notificationWarning,'kanban-warning'));
       if(item.authorised)card.append(node('div','Staff authorised — customer response outstanding','kanban-pending-ack'));
       if(item.authorised&&instant(o.preferred_time)!==null)card.append(node('div','Originally requested '+timeFmt.format(instant(o.preferred_time)),'kanban-date'));
       if(item.declineException)card.append(node('div',item.progress.had_cooked?'STOP — CUSTOMER DECLINED AFTER COOKING. DO NOT DISPATCH.':'STOP — CUSTOMER DECLINED. DO NOT COOK.','kanban-hold'));
@@ -475,5 +487,5 @@
       markError() { loading = false; error = true; kitchenHealthy=false; draw(); }
     };
   }
-  return {instant,ukDay,classify,boardModel,mount,createKitchenClient,reconcileKitchenView};
+  return {instant,ukDay,classify,boardModel,mount,createKitchenClient,reconcileKitchenView,notificationAttention};
 });
