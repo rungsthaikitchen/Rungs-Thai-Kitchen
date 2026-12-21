@@ -17,7 +17,8 @@ create table public.rtk_staff_time_confirmations (
 );
 create index rtk_staff_time_confirmations_order on public.rtk_staff_time_confirmations(order_id,recorded_at desc);
 alter table public.rtk_staff_time_confirmations enable row level security;
-revoke all on public.rtk_staff_time_confirmations from public,anon,authenticated;
+-- Supabase may grant ALL to API roles through default privileges; reset first.
+revoke all on public.rtk_staff_time_confirmations from public,anon,authenticated,service_role;
 grant select,insert on public.rtk_staff_time_confirmations to service_role;
 grant update(notification_status,notification_at) on public.rtk_staff_time_confirmations to service_role;
 
