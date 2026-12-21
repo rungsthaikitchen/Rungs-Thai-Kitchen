@@ -10,11 +10,18 @@ insert into public.master_wok_launch_control values (1,'LEGACY');
 grant select(id,mode) on public.master_wok_launch_control to service_role;
 grant select on public.customers,public.order_contacts to service_role;
 \ir service-date-rules.sql
+-- Reproduce Supabase's production defaults for newly created public tables.
+alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
 \ir legacy-staff-agreed-time.sql
+alter default privileges in schema public revoke all on tables from anon,authenticated,service_role;
 do $$begin
  if has_function_privilege('anon','public.rtk_confirm_legacy_agreed_time(uuid,text,timestamptz,date,time,text,boolean,text)','EXECUTE')
  or has_function_privilege('authenticated','public.rtk_confirm_legacy_agreed_time(uuid,text,timestamptz,date,time,text,boolean,text)','EXECUTE')
  or has_table_privilege('authenticated','public.rtk_staff_time_confirmations','SELECT')
+ or has_table_privilege('anon','public.rtk_staff_time_confirmations','SELECT')
+ or has_table_privilege('service_role','public.rtk_staff_time_confirmations','DELETE')
+ or has_table_privilege('service_role','public.rtk_staff_time_confirmations','TRUNCATE')
+ or not has_column_privilege('service_role','public.rtk_staff_time_confirmations','notification_status','UPDATE')
  or has_column_privilege('service_role','public.rtk_staff_time_confirmations','reason','UPDATE')
  then raise exception 'staff audit ACL unsafe'; end if;
 end$$;
