@@ -61,3 +61,19 @@
 
 .kanban-pending-ack{background:#fef3c7;color:#78350f;border:1px solid #d97706;border-radius:6px;padding:6px 8px;font-weight:700;font-size:.85rem}
 .kanban-hold{background:#fee2e2;color:#991b1b;border:2px solid #dc2626;border-radius:6px;padding:8px;font-weight:800;font-size:.85rem}
+
+/* Staff confirmation dialog (also available from List view). */
+.agreed-time-dialog{box-sizing:border-box;width:min(36rem,calc(100% - 24px));max-height:calc(100% - 24px);padding:22px;border:1px solid #d6d3d1;border-radius:12px;color:#212121;background:white;overflow:auto}
+.agreed-time-dialog::backdrop{background:rgba(0,0,0,.52)}
+.agreed-time-dialog h2{margin:0 0 12px;font-size:1.25rem}
+.agreed-time-dialog p{margin:10px 0;font-size:.93rem}
+.agreed-time-dialog form{display:grid;gap:10px}
+.agreed-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.agreed-time-dialog label:not(.agreed-time-check){display:grid;gap:6px;font-weight:600;font-size:.9rem}
+.agreed-time-dialog input:not([type=checkbox]),.agreed-time-dialog select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid #aaa;border-radius:5px;font-size:16px;background:white;color:#212121}
+.agreed-time-check{display:flex;gap:10px;align-items:start;font-size:.93rem;line-height:1.4}
+.agreed-time-check input{width:22px;height:22px;flex:none;margin:0}
+.agreed-time-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.agreed-time-actions button,.kanban-agreed-time{min-height:44px;padding:8px 12px}
+.agreed-time-dialog [role=status]{font-weight:600}
+@media(max-width:420px){.agreed-time-fields{grid-template-columns:1fr}.agreed-time-dialog{padding:16px}}

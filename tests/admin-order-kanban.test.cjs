@@ -5,15 +5,15 @@ const {classify,boardModel,instant,ukDay,reconcileKitchenView} = require('../adm
 const now = Date.parse('2026-12-19T20:00:00Z');
 const iso = hm => '2026-12-19T'+hm+':00Z';
 const order = (id,status,extra={}) => ({id,order_ref:'RTK-'+id,status,created_at:iso('17:00'),...extra});
-test('incident: accepted proposal is ready, declined proposal is closed, even if adjacent',()=>{
+test('incident: accepted proposal is ready, declined proposal awaits RTK, even if adjacent',()=>{
   const m=boardModel([
     order('1776','customer_declined_time',{proposed_time:iso('20:40')}),
     order('1777','customer_accepted_time',{preferred_time:null,proposed_time:iso('20:40'),confirmed_time:iso('20:40')})
   ],{now});
   assert.deepEqual(m.lanes.ready.map(x=>x.order.id),['1777']);
-  assert.deepEqual(m.lanes.closed.map(x=>x.order.id),['1776']);
+  assert.deepEqual(m.lanes.action.map(x=>x.order.id),['1776']);
   assert.equal(m.current.ready,1);
-  assert.equal(m.current.exceptions,0);
+  assert.equal(m.current.exceptions,1);
 });
 test('direct acceptance and confirmed times use actual scheduled time, chronologically',()=>{
   const m=boardModel([
@@ -38,7 +38,8 @@ test('unknown and missing-time orders stay visible instead of being treated as f
 test('proposed is not confirmed; declined/cancelled/completed never count as overdue',()=>{
   const m=boardModel(['proposed','customer_declined_time','cancelled','completed','declined'].map((s,i)=>order(i,s,{preferred_time:iso('19:00'),proposed_time:iso('19:05')})),{now});
   assert.equal(m.lanes.customer.length,1);
-  assert.equal(m.lanes.closed.length,4);
+  assert.equal(m.lanes.closed.length,3);
+  assert.equal(m.lanes.action.length,1);
   assert.equal(m.current.overdue,0);
   assert.equal(m.current.ready,0);
 });
@@ -117,7 +118,7 @@ test('staff-authorised proposal stays pending in lifecycle but promotes to ready
 });
 test('declined staff-authorised proposal is urgent, whether food was cooked or not',()=>{
  const o=order('p','customer_declined_time',{proposed_time:iso('20:40')});
- assert.equal(classify(o,now).lane,'closed');
+ assert.equal(classify(o,now).lane,'action');
  for(const cooked of [false,true]){
   const progress={order_id:o.id,status:o.status,agreed_time:iso('20:40'),decline_exception:true,had_cooked:cooked,revision:2,token:'a'.repeat(32)};
   const item=classify({...o,kitchenProgress:progress},now);
