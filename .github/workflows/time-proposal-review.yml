@@ -1,0 +1,21 @@
+name: Customer time proposal review
+on:
+  pull_request:
+    paths:
+      - 'admin.html'
+      - 'order-confirm.html'
+      - 'functions/admin-api/time-proposal-notification.js'
+      - 'tests/time-proposal-notification-proxy.test.cjs'
+      - '.github/workflows/time-proposal-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proposal-gateway:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/time-proposal-notification-proxy.test.cjs
