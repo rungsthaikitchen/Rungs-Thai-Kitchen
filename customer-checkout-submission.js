@@ -695,8 +695,9 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
 				window.__lastOrderTotals = submitTotals;
 				console.log('[CHECKOUT TOTALS @ SUBMIT]', submitTotals);
 
+				let receiptNotificationUnconfirmed = false;
 				try {
-				  if(!masterWokManaged) await fetch('https://order-backend-production.up.railway.app/send-order-confirmation', {
+				  if(!masterWokManaged) { const response = await fetch('https://order-backend-production.up.railway.app/send-order-confirmation', {
 					method: 'POST',
 					headers: { 'Content-Type': 'text/plain' },
 					body: JSON.stringify({
@@ -735,7 +736,11 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
 					  asap_requested: asapRequested
 					})
 				  });
+                  const outcome = await response.json();
+                  receiptNotificationUnconfirmed = !response.ok || outcome.customer_notification?.state !== 'accepted';
+                  }
 				} catch (err) {
+                  receiptNotificationUnconfirmed = !masterWokManaged;
 				  console.warn('send-order-confirmation failed', err);
 				}
 
@@ -771,6 +776,11 @@ if (!hasFreeDelivery && (!routeMiles || routeMiles <= 0)) {
   prefPretty,
   masterWokManaged && booking.order.holdingReviewRequired === true
 );
+
+if (receiptNotificationUnconfirmed) {
+  const note = window.document?.getElementById('order-success-msg');
+  if (note) note.textContent += ' Your order has been received, but we could not confirm sending your receipt. Keep your reference and contact us if you do not receive a message. Please do not place another order.';
+}
 
 // Order is safely complete.
 // Prepare checkout for the next customer.
