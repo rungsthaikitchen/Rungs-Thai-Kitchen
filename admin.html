@@ -4005,6 +4005,22 @@ async function callOrderAction(payload) {
   }
 }
     
+// Proposal messages use the protected staff gateway and stored order contact.
+async function notifyTimeProposal(orderId, proposedTime) {
+  try {
+    const response = await fetch("/admin-api/time-proposal-notification", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({action: "notify", orderId, proposedTime})
+    });
+    const data = await response.json();
+    return response.ok && data.success === true && ["email", "sms"].includes(data.channel)
+      ? data.channel : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 /* -----------------------------------------------------------
    notifyCustomer() — sends SMS/email via Railway backend
 ----------------------------------------------------------- */
@@ -4031,7 +4047,6 @@ const NOTIFY_API_BASE = "https://order-backend-production.up.railway.app";
 
 		  let url = "";
 		  if (mode === "time_confirmed") url = "/notify-time-confirmed";
-		  if (mode === "time_suggested") url = "/notify-time-suggested";
 		  if (mode === "time_declined")  url = "/notify-time-declined";
 
 		  try {
@@ -4867,16 +4882,20 @@ if (btn.classList.contains("btn-suggest")) {
   };
   console.log("Suggest payload:", payload);
 
-  const result = await callOrderAction(payload);
-
-  if (result?.success) {
-    if (!result.notification_managed) await notifyCustomer("time_suggested", row, {
-      proposed_time: proposedIso,
-      asap_requested: isAsap
-    });
-
-    alert(result.notification_managed ? "Suggested time saved. Customer notification queued." : "Suggested time sent to customer.");
-    location.reload();
+  btn.disabled = true;
+  try {
+    const result = await callOrderAction(payload);
+    if (result?.success) {
+      const channel = result.notification_managed ? null : await notifyTimeProposal(orderId, proposedIso);
+      alert(result.notification_managed
+        ? "Suggested time saved. Customer notification queued."
+        : channel
+          ? "Suggested time saved. Customer notification sent by " + (channel === "sms" ? "SMS" : "email") + "."
+          : "Suggested time saved, but the notification was not confirmed. Please contact the customer.");
+      location.reload();
+    }
+  } finally {
+    btn.disabled = false;
   }
   return;
 }
