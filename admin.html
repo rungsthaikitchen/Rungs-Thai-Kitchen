@@ -3,8 +3,9 @@
 <html lang="en">
 <head>
 <script src="/admin-api/legacy-payment-ui-config"></script>
-<link rel="stylesheet" href="/admin-order-kanban.css?v=kitchen-proceed-20261220">
-<script src="/admin-order-kanban.js?v=kitchen-proceed-20261220"></script>
+<link rel="stylesheet" href="/admin-order-kanban.css?v=agreed-time-20261221">
+<script src="/admin-order-kanban.js?v=agreed-time-20261221"></script>
+<script src="/admin-agreed-time.js?v=20261221"></script>
 <script defer src="/customer-menu-catalogue.js?v=som-tam-20261210"></script>
 <script defer src="/menu-availability-admin.js?v=20261210"></script>
 <script defer src="/master-wok-basket-review-client.js"></script>
@@ -1632,7 +1633,10 @@ function fmtDashDate(value) {
 			  let raw = null;
 			  let suffix = "";
 
-			  if (preferred) {
+			  if (o.confirmed_time && ['accepted','confirmed','customer_accepted_time','preparing','ready','out_for_delivery','completed'].includes(o.status)) {
+				raw = o.confirmed_time;
+				suffix = ' (confirmed)';
+			  } else if (preferred) {
 				raw = preferred;
 			  } else if (proposed) {
 				raw = proposed;
@@ -1679,6 +1683,8 @@ function fmtDashDate(value) {
 function getBookingDate(o) {
   // Try the likely booking/scheduled fields first, then created_at last.
   const raw =
+    (['accepted','confirmed','customer_accepted_time','preparing','ready','out_for_delivery','completed'].includes(o.status) ? o.confirmed_time : null) ||
+    (['proposed','customer_declined_time'].includes(o.status) ? o.proposed_time : null) ||
     o.preferred_time ||
     o.proposed_time ||
     o.scheduled_for ||
@@ -1872,6 +1878,9 @@ function fmtCustomerTime(value, isAsap) {
 }
 
 function getTimeStatusLabel(o) {
+  if (o.status === 'customer_declined_time') return 'DECLINED — FOLLOW UP';
+  if (o.status === 'customer_accepted_time') return 'ACCEPTED';
+  if (o.status === 'confirmed' && o.confirmed_time) return 'CONFIRMED';
   if (o.capacity_scheduler === 'MASTER_WOK') {
     if (o.status === 'proposed') return 'PROPOSED';
     if (o.status === 'customer_accepted_time') return 'ACCEPTED';
@@ -2660,6 +2669,8 @@ function render(orders) {
     const rtkRef = o.order_ref || `RTK-${String(o.id).slice(0, 8)}`;
     const status = o.status || 'pending';
     const statusLabel = STATUS_LABELS[status] || status;
+    const verbalFollowUp = o.capacity_scheduler === 'LEGACY' && ['proposed','customer_declined_time'].includes(status);
+    const canConfirmAgreedTime = window.RTKAgreedTime?.eligible(o);
 
     const subtotal = Number(o.subtotal || 0);
     const discount = Number(o.discount || 0);
@@ -2742,7 +2753,9 @@ const discountLabel =
       <td><span class="pill">${(o.order_type || 'collection').toUpperCase()}</span></td>
       <td>${fmtCustomerTime(o.preferred_time, o.asap_requested)}</td>
       <td><span class="status-pill status-${status}">${statusLabel}</span></td>
-      <td>${fmtShortTimeOnly(o.proposed_time)}</td>
+      <td>${fmtShortTimeOnly(o.proposed_time)}
+        ${o.confirmed_time&&['confirmed','customer_accepted_time'].includes(status)?'<div class="small">Confirmed: '+escapeHtmlForDash(fmtCustomerTime(o.confirmed_time,false))+'</div>':''}
+      </td>
       <td>${getTimeStatusLabel(o)}</td>
       <td class="nowrap">${fmtMoney(subtotal)}</td>
       <td class="nowrap">${fmtMoney(delivery)}</td>
@@ -2764,8 +2777,8 @@ const discountLabel =
           <button class="btn-small btn-suggest" data-order-id="${o.id}">Suggest</button>
         </div>
 
-        <button class="btn-small btn-accept" data-order-id="${o.id}">Accept</button>
-        <button class="btn-small btn-decline" data-order-id="${o.id}">Decline</button>
+        ${canConfirmAgreedTime?'<button class="btn-small btn-agreed-time">Confirm verbally agreed time</button>':verbalFollowUp?'':'<button class="btn-small btn-accept" data-order-id="'+o.id+'">Accept</button>'}
+        <button class="btn-small btn-decline" data-order-id="${o.id}">${verbalFollowUp?'Cancel order':'Decline'}</button>
         <button class="btn-small" data-amend-order="${o.id}" data-legacy-amend="${o.capacity_scheduler==='LEGACY'&&!o.is_test&&!o.paid&&!o.loyalty_settled&&['pending','accepted','confirmed','customer_accepted_time'].includes(status)}" hidden>Amend</button>
         <button class="btn-small btn-paid" data-order-id="${o.id}">Mark paid</button>
         <button class="btn-small btn-complete" data-order-id="${o.id}">Completed</button>
@@ -2881,6 +2894,7 @@ const discountLabel =
       });
     }
 
+    tr.querySelector('.btn-agreed-time')?.addEventListener('click',()=>window.RTKAgreedTime.open(o,loadAndRender));
     const deliveryTripBtn=tr.querySelector('.btn-delivery-trip');
     if(deliveryTripBtn)deliveryTripBtn.addEventListener('click',()=>window.MasterWokDeliveryAdmin.open(o));
     const printBtn = tr.querySelector('[data-action="print"]');
@@ -3247,7 +3261,8 @@ for (const o of orders) {
 
   // Optional read-only board; preserve the authoritative list and existing actions.
   if (!showLegacyPaymentTest && window.RTKOrderKanban) {
-    orderKanban = window.RTKOrderKanban.mount({document, kitchen: window.RTKOrderKanban.createKitchenClient(window.fetch.bind(window)), onManage: orderId => {
+    orderKanban = window.RTKOrderKanban.mount({document, kitchen: window.RTKOrderKanban.createKitchenClient(window.fetch.bind(window)), canConfirmAgreedTime: o => window.RTKAgreedTime?.eligible(o) === true,
+      onConfirmAgreedTime: o => window.RTKAgreedTime?.open(o,loadAndRender), onManage: orderId => {
       const locate = () => Array.from(tbody.querySelectorAll('tr[data-order-id]'))
         .find(row => row.dataset.orderId === String(orderId));
       let row = locate();
@@ -4788,7 +4803,7 @@ document.addEventListener("click", async (event) => {
 
   /* ---------------- DECLINE ORDER ---------------- */
   if (btn.classList.contains("btn-decline")) {
-    const reason = window.prompt("Reason for declining? (optional):");
+    const reason = window.prompt(btn.textContent.trim()==="Cancel order" ? "Cancel this order? Enter a reason (optional), or press Cancel to keep the order." : "Reason for declining? (optional):");
     if (reason === null) return;
 
     const result = await callOrderAction({
