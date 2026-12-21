@@ -34,7 +34,7 @@ const wiring=admin.match(/  \/\/ Optional read-only board;[\s\S]*?\r?\n\t\/\/ In
   ];
   await page.evaluate(d=>window.testBoard.setOrders(d),data);
   assert.equal(await page.locator('[data-lane=ready] [data-kanban-order=accepted]').count(),1);
-  assert.equal(await page.locator('[data-lane=closed] [data-kanban-order=declined]').count(),1);
+  assert.equal(await page.locator('[data-lane=action] [data-kanban-order=declined]').count(),1);
   assert.equal(await page.locator('[data-kanban-order=future]').count(),0);
   assert.equal(await page.locator('[data-kanban-order=missing]').getAttribute('data-urgency'),'exception');
   assert.equal(await page.locator('#orders-kanban img').count(),0);
