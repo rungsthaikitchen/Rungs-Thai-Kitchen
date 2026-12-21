@@ -6,14 +6,14 @@
   else root.RTKOrderKanban = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const CLOSED = new Set(['completed', 'cancelled', 'declined', 'rejected', 'customer_declined_time', 'refunded']);
+  const CLOSED = new Set(['completed', 'cancelled', 'declined', 'rejected', 'refunded']);
   const READY = new Set(['accepted', 'confirmed', 'customer_accepted_time', 'preparing', 'ready', 'out_for_delivery']);
   const LABELS = {
     pending:'New order', proposed:'Awaiting customer response', accepted:'Accepted by RTK',
     confirmed:'Confirmed', customer_accepted_time:'Accepted by customer',
     preparing:'Preparing', ready:'Ready', out_for_delivery:'Out for delivery',
     completed:'Completed', cancelled:'Cancelled', declined:'Declined by RTK',
-    rejected:'Rejected', customer_declined_time:'Customer declined time', refunded:'Refunded'
+    rejected:'Rejected', customer_declined_time:'Customer declined time — follow up', refunded:'Refunded'
   };
   const LANES = [
     ['action','Awaiting RTK'], ['customer','Awaiting customer'], ['ready','Ready to cook'], ['delivery','Ready for delivery'], ['closed','Closed']
@@ -94,7 +94,7 @@
     if(lane==='ready'&&progress&&!progress.review_required&&instant(progress.cooked_at)!==null)lane='delivery';
     let warning = null;
     if (lane !== 'closed') {
-      if (declineException || missingTime || unknownStatus || progress?.review_required) warning = 'exception';
+      if (status === 'customer_declined_time' || missingTime || unknownStatus || progress?.review_required) warning = 'exception';
       else if (['ready','delivery'].includes(lane) && time <= now) warning = 'overdue';
       else if (['ready','delivery'].includes(lane) && time - now <= 20*60*1000) warning = 'soon';
     }
@@ -154,7 +154,7 @@
     };
   }
 
-  function mount({document, onManage, kitchen, now=()=>Date.now(), tick=globalThis.setInterval?.bind(globalThis)}={}) {
+  function mount({document, onManage, canConfirmAgreedTime=()=>false, onConfirmAgreedTime, kitchen, now=()=>Date.now(), tick=globalThis.setInterval?.bind(globalThis)}={}) {
     const board = document.getElementById('orders-kanban');
     const table = document.querySelector('.orders-table');
     const empty = document.getElementById('empty');
@@ -316,7 +316,7 @@
       }
       if (item.warning) {
         const mins = item.time === null ? null : Math.ceil((item.time-at)/60000);
-        const warning = item.warning === 'exception' ? (item.declineException ? 'Urgent — resolve customer response in Admin' : item.missingTime ? 'Check missing date / time' : item.progress?.review_required ? 'Order changed — recheck cooking' : 'Check order status')
+        const warning = item.warning === 'exception' ? (item.declineException ? 'Urgent — resolve customer response in Admin' : item.status==='customer_declined_time' ? 'Contact customer — arrange another time or cancel order' : item.missingTime ? 'Check missing date / time' : item.progress?.review_required ? 'Order changed — recheck cooking' : 'Check order status')
           : item.warning === 'overdue' ? (item.earlier ? 'Earlier unresolved — verify fulfilment' : 'Overdue · '+Math.max(0,Math.floor((at-item.time)/60000))+' min')
           : 'Due in '+Math.max(0,mins)+' min';
         card.append(node('div',warning,'kanban-warning'));
@@ -380,6 +380,12 @@
         card.append(node('p','Cooking action unavailable — check sync, order and time.','kanban-dish-detail'));
       }
       if(kitchenMode)return card;
+      if(onConfirmAgreedTime && canConfirmAgreedTime(o)){
+        const confirm=node('button','Confirm verbally agreed time','btn-small kanban-agreed-time');
+        confirm.type='button';confirm.setAttribute('aria-label','Confirm verbally agreed time '+(o.order_ref||o.id));
+        confirm.addEventListener('click',()=>onConfirmAgreedTime(o));
+        card.append(confirm);
+      }
       const button = node('button','Manage order','btn-small kanban-manage');
       button.type = 'button';
       button.dataset.kanbanManage = String(o.id);
