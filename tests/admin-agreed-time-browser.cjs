@@ -42,7 +42,7 @@ const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
  });
  const cancel=page.getByRole('dialog');
  await cancel.getByRole('button',{name:'Keep order'}).click();
- await cancel.waitFor({state:'detached'});
+ await page.locator('[data-cancellation-dialog]').waitFor({state:'detached'});
  assert.deepEqual(await page.evaluate(()=>sends),[]);
  await page.evaluate(()=>RTKOrderCancellation.open(order,()=>window.reloads++,document,send));
  await cancel.locator('[name=internalReason]').fill('Private');
@@ -53,7 +53,7 @@ const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
  assert.equal(await page.evaluate(()=>reloads),1);
  assert.equal(await cancel.getByRole('button',{name:'Cancel order',exact:true}).count(),0);
  await cancel.getByRole('button',{name:'Done'}).click();
- await cancel.waitFor({state:'detached'});
+ await page.locator('[data-cancellation-dialog]').waitFor({state:'detached'});
  assert.deepEqual(errors,[]);
 
  // Reproduce the fixed four-column order action grid with its longest labels.
