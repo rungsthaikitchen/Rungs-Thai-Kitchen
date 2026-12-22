@@ -31,6 +31,31 @@ const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
  await dlg.getByRole('button',{name:'Done'}).click();
  assert.equal(await dlg.count(),0);assert.deepEqual(errors,[]);
 
+
+ // Staff cancellation: touch-friendly form, no submit until explicit confirmation.
+ await page.setContent('<style>'+read('admin-order-kanban.css')+'</style><script>'+read('admin-order-cancellation.js')+'</script>');
+ await page.evaluate(()=>{
+  window.sends=[];window.reloads=0;
+  window.order={id:'00000000-0000-4000-8000-000000000021',order_ref:'RTK-900001',status:'confirmed',capacity_scheduler:'LEGACY',is_test:false,paid:false,loyalty_settled:false};
+  window.send=async(_,opts)=>{window.sends.push(JSON.parse(opts.body));return {ok:true,json:async()=>({success:true,orderId:order.id,status:'cancelled',customer_notification:{state:'unverified',channel:'email'}})}};
+  RTKOrderCancellation.open(order,()=>window.reloads++,document,send);
+ });
+ const cancel=page.getByRole('dialog');
+ await cancel.getByRole('button',{name:'Keep order'}).click();
+ await page.locator('[data-cancellation-dialog]').waitFor({state:'detached'});
+ assert.deepEqual(await page.evaluate(()=>sends),[]);
+ await page.evaluate(()=>RTKOrderCancellation.open(order,()=>window.reloads++,document,send));
+ await cancel.locator('[name=internalReason]').fill('Private');
+ await cancel.locator('[name=customerMessage]').fill('Sorry!');
+ await cancel.getByRole('button',{name:'Cancel order',exact:true}).click();
+ await cancel.getByText('Customer notification not confirmed',{exact:false}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>sends),[{action:'cancel_order',orderId:'00000000-0000-4000-8000-000000000021',expectedStatus:'confirmed',internalReason:'Private',customerMessage:'Sorry!'}]);
+ assert.equal(await page.evaluate(()=>reloads),1);
+ assert.equal(await cancel.getByRole('button',{name:'Cancel order',exact:true}).count(),0);
+ await cancel.getByRole('button',{name:'Done'}).click();
+ await page.locator('[data-cancellation-dialog]').waitFor({state:'detached'});
+ assert.deepEqual(errors,[]);
+
  // Reproduce the fixed four-column order action grid with its longest labels.
  // Read the production stylesheet; no live order or customer data is involved.
  for (const [viewport, gridWidth] of [[{width:1366,height:768},420],[{width:768,height:1024},350]]) {

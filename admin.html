@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="/admin-order-kanban.css?v=agreed-time-20261221">
 <script src="/admin-order-kanban.js?v=agreed-time-20261221"></script>
 <script src="/admin-agreed-time.js?v=20261221"></script>
+<script src="/admin-order-cancellation.js?v=20261222"></script>
 <script defer src="/customer-menu-catalogue.js?v=som-tam-20261210"></script>
 <script defer src="/menu-availability-admin.js?v=20261210"></script>
 <script defer src="/master-wok-basket-review-client.js"></script>
@@ -2780,7 +2781,7 @@ const discountLabel =
         </div>
 
         ${canConfirmAgreedTime?'<button class="btn-small btn-agreed-time">Confirm verbally agreed time</button>':verbalFollowUp?'':'<button class="btn-small btn-accept" data-order-id="'+o.id+'">Accept</button>'}
-        <button class="btn-small btn-decline" data-order-id="${o.id}">${verbalFollowUp?'Cancel order':'Decline'}</button>
+        ${o.capacity_scheduler==='LEGACY' ? (window.RTKOrderCancellation?.eligible(o) ? '<button type="button" class="btn-small btn-decline btn-cancel-legacy">'+window.RTKOrderCancellation.label(status)+'</button>' : '') : '<button class="btn-small btn-decline" data-order-id="'+o.id+'">'+(verbalFollowUp?'Cancel order':'Decline')+'</button>'}
         <button class="btn-small" data-amend-order="${o.id}" data-legacy-amend="${o.capacity_scheduler==='LEGACY'&&!o.is_test&&!o.paid&&!o.loyalty_settled&&['pending','accepted','confirmed','customer_accepted_time'].includes(status)}" hidden>Amend</button>
         <button class="btn-small btn-paid" data-order-id="${o.id}">Mark paid</button>
         <button class="btn-small btn-complete" data-order-id="${o.id}">Completed</button>
@@ -2897,6 +2898,7 @@ const discountLabel =
     }
 
     tr.querySelector('.btn-agreed-time')?.addEventListener('click',()=>window.RTKAgreedTime.open(o,loadAndRender));
+    tr.querySelector('.btn-cancel-legacy')?.addEventListener('click',()=>window.RTKOrderCancellation.open(o,loadAndRender));
     const deliveryTripBtn=tr.querySelector('.btn-delivery-trip');
     if(deliveryTripBtn)deliveryTripBtn.addEventListener('click',()=>window.MasterWokDeliveryAdmin.open(o));
     const printBtn = tr.querySelector('[data-action="print"]');

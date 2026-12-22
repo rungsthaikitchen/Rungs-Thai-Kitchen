@@ -5,6 +5,7 @@ on:
       - 'admin.html'
       - 'admin-order-kanban.*'
       - 'admin-agreed-time.js'
+      - 'admin-order-cancellation.js'
       - 'sql/legacy-staff-agreed-time*.sql'
       - 'functions/admin-api/agreed-time.js'
       - 'tests/admin-agreed-time*'

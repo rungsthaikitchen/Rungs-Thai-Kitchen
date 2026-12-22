@@ -32,9 +32,16 @@ export function createHandler({validate=cloudflareAccessPlugin,fetch=globalThis.
     if(new TextEncoder().encode(raw).length>4096)return json({error:'Request too large'},413);
     let payload;
     try{payload=JSON.parse(raw);}catch(_){return json({error:'Invalid JSON'},400);}
-    if(!payload||!['notify','confirmed','declined'].includes(payload.action)||
-       Object.keys(payload).sort().join(',')!==(payload.action==='notify'?'action,orderId,proposedTime':'action,orderId'))
+    if(!payload||!['notify','confirmed','declined','cancel_order'].includes(payload.action))
       return json({error:'Invalid notification'},400);
+    const fields=payload.action==='notify'?'action,orderId,proposedTime':
+      payload.action==='cancel_order'?'action,customerMessage,expectedStatus,internalReason,orderId':'action,orderId';
+    if(Object.keys(payload).sort().join(',')!==fields)
+      return json({error:'Invalid notification'},400);
+    if(payload.action==='cancel_order'&&(
+      !['pending','proposed','confirmed','accepted','customer_accepted_time','customer_declined_time'].includes(payload.expectedStatus)||
+      [payload.internalReason,payload.customerMessage].some(v=>typeof v!=='string'||[...v].length>300||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v))))
+      return json({error:'Invalid cancellation details'},400);
     const response=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json',
      'x-rtk-proxy-secret':env.RTK_PROXY_SECRET,'x-rtk-review-admin-secret':env.MASTER_WOK_REVIEW_ADMIN_SECRET,
      'x-rtk-review-actor':email.toLowerCase()},body:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(45000)});
