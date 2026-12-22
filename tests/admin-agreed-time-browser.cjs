@@ -30,5 +30,28 @@ const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
  assert.equal(await page.evaluate(()=>refreshed),1);
  await dlg.getByRole('button',{name:'Done'}).click();
  assert.equal(await dlg.count(),0);assert.deepEqual(errors,[]);
+
+ // Reproduce the fixed four-column order action grid with its longest labels.
+ // Read the production stylesheet; no live order or customer data is involved.
+ for (const [viewport, gridWidth] of [[{width:1366,height:768},420],[{width:768,height:1024},350]]) {
+  await page.setViewportSize(viewport);
+  await page.setContent('<!doctype html><style>'+read('admin-order-layout.css')+'</style>'+
+    '<div class="order-actions" style="width:'+gridWidth+'px">'+
+    '<button class="btn-small">Details</button><button class="btn-small">Print</button>'+
+    '<button class="btn-small">Allergens</button><button class="btn-small">Delivery trip</button>'+
+    '<div class="order-actions__time"><input type="time" class="suggest-time-input"><button class="btn-small">Suggest</button></div>'+
+    '<button class="btn-small btn-agreed-time">Confirm verbally agreed time</button><button class="btn-small">Cancel order</button>'+
+    '<button class="btn-small">Completed</button><span class="legacy-payment-admin-control"><button class="btn-small">Record LEGACY payment</button></span>'+
+    '<button class="btn-small">Record historical payment</button><button class="btn-small">Refunds</button></div>');
+  const spill=await page.locator('.order-actions button').evaluateAll(buttons=>buttons.flatMap(button=>{
+    const b=button.getBoundingClientRect(),range=document.createRange();
+    range.selectNodeContents(button);
+    const outside=[...range.getClientRects()].some(r=>r.left < b.left-1 || r.right > b.right+1 || r.top < b.top-1 || r.bottom > b.bottom+1);
+    return outside||button.scrollWidth>button.clientWidth+1||button.scrollHeight>button.clientHeight+1?[button.textContent]:[];
+  }));
+  assert.deepEqual(spill,[], 'Action labels must fit their buttons at '+viewport.width+'px');
+  assert.equal(await page.locator('.order-actions__time button').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
+ }
+ console.log('PASS: long action labels remain inside buttons on desktop and tablet');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
