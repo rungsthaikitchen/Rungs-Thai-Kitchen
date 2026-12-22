@@ -17,6 +17,8 @@ main > .wrap { max-width: 1800px; overflow-x: auto; }
 .order-actions .btn-small {
   box-sizing: border-box;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 30px;
   margin: 0;
   padding: 5px 6px;
@@ -24,7 +26,8 @@ main > .wrap { max-width: 1800px; overflow-x: auto; }
   border-radius: 4px;
   font-size: 12px;
   line-height: 1.2;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .order-actions__time {
@@ -41,5 +44,5 @@ main > .wrap { max-width: 1800px; overflow-x: auto; }
   min-width: 0;
   height: 30px;
 }
-.order-actions__time .btn-small { width: auto; flex: 0 0 auto; }
+.order-actions__time .btn-small { width: auto; flex: 0 0 auto; white-space: nowrap; }
 .order-actions > .btn-paid { grid-column: span 2; }
