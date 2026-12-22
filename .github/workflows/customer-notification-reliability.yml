@@ -4,6 +4,9 @@ on:
     paths:
       - 'admin.html'
       - 'admin-order-kanban.js'
+      - 'admin-order-cancellation.js'
+      - 'sql/2026-12-22-legacy-staff-cancellations.sql'
+      - 'sql/legacy-staff-cancellations.test.sql'
       - 'customer-checkout-submission.js'
       - 'functions/admin-api/time-proposal-notification.js'
       - 'tests/time-proposal-notification-proxy.test.cjs'
@@ -35,7 +38,10 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/time-proposal-notification-proxy.test.cjs
-      - run: node --check admin-order-kanban.js && node --check customer-checkout-submission.js
+      - run: node --check admin-order-kanban.js && node --check customer-checkout-submission.js && node --check admin-order-cancellation.js
       - run: psql -h 127.0.0.1 -U postgres -d notification_fixture -v ON_ERROR_STOP=1 -f sql/customer-notification-attempts.test.sql
+        env:
+          PGPASSWORD: fixture_only
+      - run: psql -h 127.0.0.1 -U postgres -d notification_fixture -v ON_ERROR_STOP=1 -f sql/legacy-staff-cancellations.test.sql
         env:
           PGPASSWORD: fixture_only
