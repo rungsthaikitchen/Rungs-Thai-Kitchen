@@ -56,3 +56,28 @@ test('Admin checks the protected notification result instead of blindly reportin
  assert.deepEqual(JSON.parse(calls[0].opts.body),{action:'notify',orderId:'fixture',proposedTime:'2030-12-24T18:00:00Z'});
  assert.match(html,/notification was not confirmed/);
 });
+test('direct confirmation/cancellation allow only order id and action',async()=>{
+ const orderId='00000000-0000-4000-8000-000000000001';
+ for(const action of ['confirmed','declined']){
+   const payload={action,orderId};
+   const r=await call({payload});
+   assert.equal(r.response.status,200);
+   assert.deepEqual(JSON.parse(r.sent[0].opts.body),payload);
+   const bad=await call({payload:{...payload,email:'untrusted@example.invalid'}});
+   assert.equal(bad.response.status,400);assert.equal(bad.sent.length,0);
+ }
+});
+test('Kanban shows uncertain provider outcomes but not accepted or historical orders',()=>{
+ const {notificationAttention}=require('../admin-order-kanban.js');
+ assert.equal(notificationAttention({}),null);
+ for(const state of ['rejected','unverified','pending']){
+   assert.match(notificationAttention({customerNotification:{event:'time_suggested',state}}),/Proposed time notification not/);
+ }
+ assert.equal(notificationAttention({customerNotification:{event:'time_suggested',state:'accepted'}}),null);
+ assert.equal(notificationAttention({is_test:true,customerNotification:{event:'time_suggested',state:'rejected'}}),null);
+});
+test('receipt uncertainty is handled after order placement without a second submit',()=>{
+ const source=readFileSync(path.join(__dirname,'../customer-checkout-submission.js'),'utf8');
+ assert.match(source,/receiptNotificationUnconfirmed = !response.ok \|\| outcome.customer_notification\?\.state !== 'accepted'/);
+ assert.ok(source.indexOf('Please do not place another order.')>source.indexOf('(0, context.showOrderSuccess)('));
+});

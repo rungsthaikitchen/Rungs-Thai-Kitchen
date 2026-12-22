@@ -32,7 +32,8 @@ export function createHandler({validate=cloudflareAccessPlugin,fetch=globalThis.
     if(new TextEncoder().encode(raw).length>4096)return json({error:'Request too large'},413);
     let payload;
     try{payload=JSON.parse(raw);}catch(_){return json({error:'Invalid JSON'},400);}
-    if(!payload||payload.action!=='notify'||Object.keys(payload).sort().join(',')!=='action,orderId,proposedTime')
+    if(!payload||!['notify','confirmed','declined'].includes(payload.action)||
+       Object.keys(payload).sort().join(',')!==(payload.action==='notify'?'action,orderId,proposedTime':'action,orderId'))
       return json({error:'Invalid notification'},400);
     const response=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json',
      'x-rtk-proxy-secret':env.RTK_PROXY_SECRET,'x-rtk-review-admin-secret':env.MASTER_WOK_REVIEW_ADMIN_SECRET,

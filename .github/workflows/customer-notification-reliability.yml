@@ -1,0 +1,41 @@
+name: Customer notification reliability UI and journal
+on:
+  pull_request:
+    paths:
+      - 'admin.html'
+      - 'admin-order-kanban.js'
+      - 'customer-checkout-submission.js'
+      - 'functions/admin-api/time-proposal-notification.js'
+      - 'tests/time-proposal-notification-proxy.test.cjs'
+      - 'sql/2026-12-21-customer-notification-attempts.sql'
+      - 'sql/customer-notification-attempts.test.sql'
+      - '.github/workflows/customer-notification-reliability.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notification-fixture:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: notification_fixture
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/time-proposal-notification-proxy.test.cjs
+      - run: node --check admin-order-kanban.js && node --check customer-checkout-submission.js
+      - run: psql -h 127.0.0.1 -U postgres -d notification_fixture -v ON_ERROR_STOP=1 -f sql/customer-notification-attempts.test.sql
+        env:
+          PGPASSWORD: fixture_only
