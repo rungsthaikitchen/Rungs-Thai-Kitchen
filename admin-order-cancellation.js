@@ -9,7 +9,9 @@
  function eligible(o){return Boolean(o&&o.capacity_scheduler==='LEGACY'&&o.is_test===false&&o.paid===false&&o.loyalty_settled===false&&statuses.includes(o.status));}
  function label(status){return status==='pending'?'Decline':'Cancel order';}
  function open(order,onSaved,doc=document,fetcher=globalThis.fetch.bind(globalThis)){
-  if(!eligible(order)||doc.querySelector('[data-cancellation-dialog]'))return;
+  if(!eligible(order)||doc.querySelector('[data-cancellation-dialog][open]'))return;
+  // A native close event may be queued after the dialog is already hidden.
+  doc.querySelectorAll('[data-cancellation-dialog]:not([open])').forEach(el=>el.remove());
   const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const dialog=node('dialog');dialog.className='agreed-time-dialog';dialog.dataset.cancellationDialog='';
   const title=node('h2',label(order.status));title.id='order-cancellation-title';dialog.setAttribute('aria-labelledby',title.id);
@@ -30,7 +32,7 @@
    reason.lbl,customer.lbl,status,actions);
   dialog.append(title,form);doc.body.append(dialog);
   let busy=false,finished=false;
-  keep.addEventListener('click',()=>dialog.close());
+  keep.addEventListener('click',()=>{dialog.close();dialog.remove();});
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   form.addEventListener('submit',async e=>{
