@@ -81,3 +81,17 @@ test('receipt uncertainty is handled after order placement without a second subm
  assert.match(source,/receiptNotificationUnconfirmed = !response.ok \|\| outcome.customer_notification\?\.state !== 'accepted'/);
  assert.ok(source.indexOf('Please do not place another order.')>source.indexOf('(0, context.showOrderSuccess)('));
 });
+
+test('staff cancellation requires exact separate internal and customer fields',async()=>{
+ const payload={action:'cancel_order',orderId:'00000000-0000-4000-8000-000000000001',expectedStatus:'confirmed',internalReason:'Staff only',customerMessage:'Sorry!'};
+ const r=await call({payload});assert.equal(r.response.status,200);assert.deepEqual(JSON.parse(r.sent[0].opts.body),payload);
+ for(const options of [{payload:{...payload,recipient:'bad@example.invalid'}},{payload:{...payload,expectedStatus:'completed'}},{payload:{...payload,customerMessage:null}},{payload:{...payload,internalReason:'x'.repeat(301)}},{payload,actor:'bad@example.invalid'}]){
+  const bad=await call(options);assert.ok(bad.response.status>=400);assert.equal(bad.sent.length,0);
+ }
+});
+test('cancellation eligibility limits actions to genuine unpaid active LEGACY orders',()=>{
+ const c=require('../admin-order-cancellation.js');
+ const order={capacity_scheduler:'LEGACY',is_test:false,paid:false,loyalty_settled:false,status:'pending'};
+ assert.equal(c.eligible(order),true);assert.equal(c.label('pending'),'Decline');assert.equal(c.label('confirmed'),'Cancel order');
+ for(const changes of [{paid:true},{is_test:true},{loyalty_settled:true},{capacity_scheduler:'MASTER_WOK'},{status:'completed'},{status:'cancelled'}])assert.equal(c.eligible({...order,...changes}),false);
+});
