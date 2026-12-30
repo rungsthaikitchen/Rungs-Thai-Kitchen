@@ -1013,12 +1013,12 @@ tbody#tbody tr.row-attention:hover > td {
   <div id="loyaltyDashboard" class="loyalty-dashboard" style="display:none;">
   <div class="dashboard-grid">
     <div class="dash-card">
-      <div class="dash-label">Orders today</div>
+      <div class="dash-label">Orders for today</div>
       <div class="dash-value" id="dashOrdersToday">0</div>
     </div>
 
     <div class="dash-card">
-      <div class="dash-label">Revenue today</div>
+      <div class="dash-label">Order value today</div>
       <div class="dash-value" id="dashRevenueToday">£0.00</div>
     </div>
 
@@ -1043,6 +1043,7 @@ tbody#tbody tr.row-attention:hover > td {
     </div>
   </div>
 
+  <p class="dash-muted">UK service date · Includes active orders awaiting confirmation; not cash takings. Undated orders are excluded. Loyalty counts reflect settled orders.</p>
   <div class="dash-table-wrap">
     <div class="dash-table-title">Recent loyalty activity</div>
     <div id="dashLoyaltyTable"></div>
@@ -1475,14 +1476,14 @@ function fmtDashDate(value) {
 			  }
 			}
 			
-			function isTodayUk(dateValue) {
+			function isTodayUk(dateValue, now = new Date()) {
 			  if (!dateValue) return false;
 
 			  const orderDate = new Date(dateValue).toLocaleDateString('en-GB', {
 				timeZone: 'Europe/London'
 			  });
 
-			  const todayUk = new Date().toLocaleDateString('en-GB', {
+			  const todayUk = now.toLocaleDateString('en-GB', {
 				timeZone: 'Europe/London'
 			  });
 
@@ -2408,72 +2409,73 @@ const condimentsHtml = Object.keys(condimentTotals).length
 			};
 			}
 				
-			function renderLoyaltyDashboard(orders) {
-			  const dashboard = document.getElementById('loyaltyDashboard');
-			  if (!dashboard) return;
+			function dashboardMoneyPence(value) {
+  if (value == null || (typeof value === 'string' && value.trim() === '')) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? Math.round(amount * 100) : null;
+}
 
-			  const todayOrders = (orders || []).filter(o => isTodayUk(o.created_at));
+function dashboardOrderDiscount(o) {
+  const subtotal = dashboardMoneyPence(o.subtotal);
+  const delivery = dashboardMoneyPence(o.delivery_fee ?? 0);
+  const total = dashboardMoneyPence(o.total);
+  return subtotal === null || delivery === null || total === null
+    ? null : Math.max(0, subtotal + delivery - total) / 100;
+}
 
-			  const ordersToday = todayOrders.length;
+function dashboardRewardApplied(o) {
+  return (o.discount_label || '').toLowerCase() === 'loyalty reward' ||
+    o.loyalty_reward_applied === true ||
+    Number(o.loyalty_points_redeem_pending || 0) > 0;
+}
 
-			  const revenueToday = todayOrders.reduce((sum, o) => {
-				const subtotal = Number(o.subtotal || 0);
-				const discount = Number(o.discount || 0);
-				const delivery = Number(o.delivery_fee || 0);
-				const total = Number.isFinite(Number(o.total))
-				  ? Number(o.total)
-				  : Math.round((subtotal - discount + delivery) * 100) / 100;
+function dashboardHasLoyalty(o) {
+  return dashboardRewardApplied(o) || Number(o.loyalty_points_earned_pending || 0) > 0;
+}
 
-				return sum + total;
-			  }, 0);
-			  
-			  function isLoyaltyOrder(o) {
-			  return (
-				(o.discount_label || '').toLowerCase() === 'loyalty reward' ||
-				!!o.loyalty_reward_applied ||
-				Number(o.loyalty_points_earned_pending || 0) > 0 ||
-				Number(o.loyalty_points_redeem_pending || 0) > 0
-			  );
-			}
+function summariseServiceDashboard(orders, now = new Date()) {
+  // A declined proposed time is not a cancelled order: it still requires staff follow-up.
+  const eligibleStatuses = new Set([
+    'pending', 'proposed', 'customer_declined_time', 'accepted', 'confirmed',
+    'customer_accepted_time', 'preparing', 'ready', 'out_for_delivery', 'completed'
+  ]);
+  const eligible = (Array.isArray(orders) ? orders : []).filter(o =>
+    o && o.is_test === false && eligibleStatuses.has(o.status));
+  // Use the same booking-date precedence as the order list, but never guess a service
+  // date from created_at. An undated order remains visible in the operational list.
+  const todayOrders = eligible.filter(o => isTodayUk(getBookingDate({...o, created_at: null}), now));
+  const settledToday = todayOrders.filter(o => o.loyalty_settled === true);
+  const totals = todayOrders.map(o => dashboardMoneyPence(o.total));
+  const discounts = todayOrders.map(dashboardOrderDiscount);
+  const sumPoints = (rows, field) => rows.reduce((sum, o) => sum + Math.max(0, Number(o[field]) || 0), 0);
 
-			function isRewardUsed(o) {
-			  return (
-				(o.discount_label || '').toLowerCase() === 'loyalty reward' ||
-				!!o.loyalty_reward_applied ||
-				Number(o.loyalty_points_redeem_pending || 0) > 0
-			  );
-			}
+  return {
+    ordersToday: todayOrders.length,
+    // Stored order totals are authoritative, not payment receipts. Show unavailable
+    // rather than silently substituting a guessed value for a missing total.
+    revenueToday: totals.includes(null) ? null : totals.reduce((sum, n) => sum + n, 0) / 100,
+    discountsToday: discounts.includes(null) ? null : discounts.reduce((sum, n) => sum + Math.round(n * 100), 0) / 100,
+    rewardsToday: settledToday.filter(dashboardRewardApplied).length,
+    pointsIssuedToday: sumPoints(settledToday, 'loyalty_points_earned_pending'),
+    pointsRedeemedToday: sumPoints(settledToday, 'loyalty_points_redeem_pending'),
+    loyaltyOrders: eligible.filter(dashboardHasLoyalty).slice(0, 20)
+  };
+}
 
-			const loyaltyTodayOrders = todayOrders.filter(isLoyaltyOrder);
-
-			const discountsToday = loyaltyTodayOrders.reduce((sum, o) => {
-			  return sum + Number(o.discount || 0);
-			}, 0);
-
-			const rewardsToday = loyaltyTodayOrders.filter(isRewardUsed).length;
-
-			const pointsIssuedToday = loyaltyTodayOrders.reduce((sum, o) => {
-			  return sum + Number(o.loyalty_points_earned_pending || 0);
-			}, 0);
-
-			const pointsRedeemedToday = loyaltyTodayOrders.reduce((sum, o) => {
-			  return sum + Number(o.loyalty_points_redeem_pending || 0);
-			}, 0);
-
-  document.getElementById('dashOrdersToday').textContent = fmtWholeNumber(ordersToday);
-  document.getElementById('dashRevenueToday').textContent = fmtMoney(revenueToday);
-  document.getElementById('dashDiscountsToday').textContent = fmtMoney(discountsToday);
-  document.getElementById('dashRewardsToday').textContent = fmtWholeNumber(rewardsToday);
-  document.getElementById('dashPointsIssuedToday').textContent = fmtWholeNumber(pointsIssuedToday);
-  document.getElementById('dashPointsRedeemedToday').textContent = fmtWholeNumber(pointsRedeemedToday);
-
-		const loyaltyOrders = (orders || [])
-		  .filter(isLoyaltyOrder)
-		  .slice(0, 20);
+function renderLoyaltyDashboard(orders) {
+  const dashboard = document.getElementById('loyaltyDashboard');
+  if (!dashboard) return;
+  const s = summariseServiceDashboard(orders);
+  const money = value => value === null ? 'Unavailable' : fmtMoney(value);
+  document.getElementById('dashOrdersToday').textContent = fmtWholeNumber(s.ordersToday);
+  document.getElementById('dashRevenueToday').textContent = money(s.revenueToday);
+  document.getElementById('dashDiscountsToday').textContent = money(s.discountsToday);
+  document.getElementById('dashRewardsToday').textContent = fmtWholeNumber(s.rewardsToday);
+  document.getElementById('dashPointsIssuedToday').textContent = fmtWholeNumber(s.pointsIssuedToday);
+  document.getElementById('dashPointsRedeemedToday').textContent = fmtWholeNumber(s.pointsRedeemedToday);
 
   const tableHost = document.getElementById('dashLoyaltyTable');
-
-  if (!loyaltyOrders.length) {
+  if (!s.loyaltyOrders.length) {
     tableHost.innerHTML = `<div class="dash-muted">No loyalty activity yet.</div>`;
     dashboard.style.display = 'block';
     return;
@@ -2492,30 +2494,28 @@ const condimentsHtml = Object.keys(condimentTotals).length
         </tr>
       </thead>
       <tbody>
-        ${loyaltyOrders.map(o => `
+        ${s.loyaltyOrders.map(o => {
+          const settled = o.loyalty_settled === true;
+          const state = settled
+            ? (dashboardRewardApplied(o) ? 'Reward used' : 'Points earned')
+            : (o.status === 'completed' ? 'Held – review' : 'Pending');
+          return `
           <tr>
-            <td>${o.order_ref || `RTK-${String(o.id).slice(0, 8)}`}</td>
-            <td>${(o.customers && o.customers.full_name) || '—'}</td>
-            <td class="dash-money">${fmtMoney(Number(o.discount || 0))}</td>
-            <td>${fmtWholeNumber(o.loyalty_points_earned_pending || 0)}</td>
-            <td>${fmtWholeNumber(o.loyalty_points_redeem_pending || 0)}</td>
-            <td>${
-			  isRewardUsed(o)
-				? 'Reward used'
-				: Number(o.loyalty_points_earned_pending || 0) > 0
-				  ? 'Points earned'
-				  : 'Loyalty activity'
-			}</td>
-          </tr>
-        `).join('')}
+            <td>${escapeHtmlForDash(o.order_ref || `RTK-${String(o.id).slice(0, 8)}`)}</td>
+            <td>${escapeHtmlForDash(o.customers?.full_name || '—')}</td>
+            <td class="dash-money">${money(dashboardOrderDiscount(o))}</td>
+            <td>${settled ? fmtWholeNumber(o.loyalty_points_earned_pending || 0) : '—'}</td>
+            <td>${settled ? fmtWholeNumber(o.loyalty_points_redeem_pending || 0) : '—'}</td>
+            <td>${state}</td>
+          </tr>`;
+        }).join('')}
       </tbody>
     </table>
   `;
+  dashboard.style.display = 'block';
+}
 
-					  dashboard.style.display = 'block';
-					}
-
-					function renderCustomerLoyaltyPanel(orders) {
+function renderCustomerLoyaltyPanel(orders) {
 					  const panel = document.getElementById('customerLoyaltyPanel');
 					  const host = document.getElementById('customerLoyaltyTable');
 					  if (!panel || !host) return;
