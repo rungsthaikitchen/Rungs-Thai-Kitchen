@@ -15,6 +15,7 @@ on:
       - 'tests/kitchen-progress*'
       - 'tests/kitchen-proceed*'
       - 'tests/admin-order-kanban*'
+      - 'tests/admin-service-dashboard.test.cjs'
       - '.github/workflows/admin-order-kanban.yml'
   workflow_dispatch:
 permissions:
@@ -43,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/admin-order-kanban.test.cjs tests/kitchen-progress-proxy.test.cjs tests/admin-agreed-time.test.cjs tests/agreed-time-proxy.test.cjs
+      - run: node --test tests/admin-order-kanban.test.cjs tests/kitchen-progress-proxy.test.cjs tests/admin-agreed-time.test.cjs tests/agreed-time-proxy.test.cjs tests/admin-service-dashboard.test.cjs
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U fixture -d rtk_kitchen_fixture -f sql/kitchen-progress.test.sql
       - run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U fixture -d rtk_kitchen_fixture -f sql/kitchen-progress-proceed.test.sql
